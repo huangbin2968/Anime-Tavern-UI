@@ -50,30 +50,41 @@ function toText(value) {
   return "";
 }
 
-export function readHostSnapshot(host, { messageLimit = 60 } = {}) {
+export function readHostSnapshot(host, {
+  messageLimit = 60,
+  permissions = {},
+} = {}) {
+  const allowCharacters = permissions.characterData === true;
+  const allowChat = permissions.chatContent === true;
   const context = host?.context
     ?? (typeof globalThis.SillyTavern?.getContext === "function"
       ? globalThis.SillyTavern.getContext()
       : null);
 
-  if (!context) {
-    return { characters: [], messages: [], activeCharacter: null, activeName: "", isGroup: false };
+  if (!context || (!allowCharacters && !allowChat)) {
+    return {
+      characters: [], messages: [], activeCharacter: null, activeCharacterId: null,
+      activeName: "数据访问未授权", activeDescription: "",
+      isGroup: false, groupId: null, userName: "你", messageCount: 0,
+      permissions: { characterData: allowCharacters, chatContent: allowChat },
+    };
   }
 
-  const sourceCharacters = Array.isArray(context.characters) ? context.characters : [];
+  const sourceCharacters = allowCharacters && Array.isArray(context.characters)
+    ? context.characters
+    : [];
   const characters = sourceCharacters.map((character, index) => ({
     id: index,
     name: toText(character?.name) || `角色 ${index + 1}`,
     description: toText(character?.description),
     avatar: toText(character?.avatar),
-    data: character,
   }));
 
-  const groupId = context.groupId ?? context.selected_group ?? null;
+  const groupId = allowChat ? (context.groupId ?? context.selected_group ?? null) : null;
   const isGroup = groupId !== null && groupId !== undefined && groupId !== "";
-  const activeCharacterId = Number.isInteger(context.characterId)
+  const activeCharacterId = allowCharacters && Number.isInteger(context.characterId)
     ? context.characterId
-    : (Number.isInteger(context.this_chid) ? context.this_chid : null);
+    : null;
   const activeCharacter = !isGroup && activeCharacterId !== null
     ? characters[activeCharacterId] ?? null
     : null;
@@ -81,7 +92,7 @@ export function readHostSnapshot(host, { messageLimit = 60 } = {}) {
     ? context.groups.find((entry) => String(entry?.id) === String(groupId))
     : null;
 
-  const sourceMessages = Array.isArray(context.chat) ? context.chat : [];
+  const sourceMessages = allowChat && Array.isArray(context.chat) ? context.chat : [];
   const messages = sourceMessages.slice(-Math.max(1, messageLimit)).map((message, index) => ({
     id: sourceMessages.length - Math.min(sourceMessages.length, messageLimit) + index,
     name: toText(message?.name),
@@ -97,14 +108,19 @@ export function readHostSnapshot(host, { messageLimit = 60 } = {}) {
     messages,
     activeCharacter,
     activeCharacterId,
-    activeName: isGroup
-      ? toText(group?.name) || "群组聊天"
-      : activeCharacter?.name || toText(context.name2) || "",
-    activeDescription: isGroup ? "群组聊天" : activeCharacter?.description || "",
+    activeName: allowCharacters
+      ? (isGroup
+        ? toText(group?.name) || "群组聊天"
+        : activeCharacter?.name || toText(context.name2) || "当前聊天")
+      : (allowChat ? "当前聊天" : "数据访问未授权"),
+    activeDescription: allowCharacters
+      ? (isGroup ? "群组聊天" : activeCharacter?.description || "")
+      : "",
     isGroup,
     groupId: isGroup ? String(groupId) : null,
-    userName: toText(context.name1) || "你",
-    messageCount: sourceMessages.length,
+    userName: allowChat ? toText(context.name1) || "你" : "你",
+    messageCount: allowChat ? sourceMessages.length : 0,
+    permissions: { characterData: allowCharacters, chatContent: allowChat },
   };
 }
 
