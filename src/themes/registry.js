@@ -17,6 +17,6 @@ export function getTheme(id) {
 
 export function listThemes() {
   return THEMES.map(({ id, name, description, appearance }) => ({
-    id, name, description, colorScheme: appearance.colorScheme,
+    id, name, description, colorScheme: appearance.colorScheme, colors: appearance.colors,
   }));
 }
