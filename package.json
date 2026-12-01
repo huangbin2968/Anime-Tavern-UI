@@ -1,0 +1,13 @@
+{
+  "name": "anime-tavern-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible environments.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
