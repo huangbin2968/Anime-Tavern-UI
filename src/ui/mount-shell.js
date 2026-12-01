@@ -1,16 +1,16 @@
 import { getTheme, listThemes } from "../themes/registry.js";
 
-const SAMPLE_CHARACTERS = [
-  { id: "sample-1", name: "伊莉雅·月影", detail: "月神殿 · 祭司助理", initials: "月", tone: "lilac" },
-  { id: "sample-2", name: "莉莉丝", detail: "夜之精灵 · 旅伴", initials: "莉", tone: "rose" },
-  { id: "sample-3", name: "黄霜焰", detail: "冒险者 · D-Rank", initials: "霜", tone: "gold" },
-];
+function el(tag, className = "", text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
 function applyTheme(themeId, target) {
   const theme = getTheme(themeId);
   target.dataset.atuiTheme = theme.id;
   target.dataset.atuiColorScheme = theme.appearance.colorScheme;
-
   for (const [key, value] of Object.entries(theme.appearance.colors)) {
     const token = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     target.style.setProperty(`--atui-${token}`, value);
@@ -21,154 +21,108 @@ function applyTheme(themeId, target) {
   return theme;
 }
 
-function makeElement(tag, className, text) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-export function mountShell({ host, settings, onThemeChange }) {
+export function mountShell({
+  host, settings, onThemeChange, initialSnapshot,
+  onSelectCharacter, subscribe,
+}) {
   document.querySelector("[data-atui-root]")?.remove();
 
-  const root = makeElement("div", "atui-root");
+  const root = el("div", "atui-root");
   root.dataset.atuiRoot = "true";
-
-  const launcher = makeElement("button", "atui-launcher", "✦ Anime Tavern");
+  const launcher = el("button", "atui-launcher", "✦ Anime Tavern");
   launcher.type = "button";
   launcher.setAttribute("aria-expanded", "false");
   launcher.setAttribute("aria-label", "打开 Anime Tavern UI");
 
-  const app = makeElement("section", "atui-app");
+  const app = el("section", "atui-app");
   app.hidden = true;
   app.setAttribute("aria-label", "Anime Tavern UI 主界面");
 
-  const topbar = makeElement("header", "atui-topbar");
-  const brand = makeElement("div", "atui-brand");
-  brand.append(
-    makeElement("span", "atui-brand-mark", "✦"),
-    makeElement("span", "atui-brand-name", "ANIME TAVERN"),
-  );
-  const topActions = makeElement("div", "atui-top-actions");
-  const hostStatus = makeElement("span", "atui-host-status",
+  const topbar = el("header", "atui-topbar");
+  const brand = el("div", "atui-brand");
+  brand.append(el("span", "atui-brand-mark", "✦"), el("span", "atui-brand-name", "ANIME TAVERN"));
+  const topActions = el("div", "atui-top-actions");
+  const hostStatus = el("span", "atui-host-status",
     host.kind === "tauritavern" ? "TAURITAVERN" : "SILLYTAVERN");
-  const themeSelect = makeElement("select", "atui-theme-select");
+  const themeSelect = el("select", "atui-theme-select");
   themeSelect.setAttribute("aria-label", "切换主题");
   for (const theme of listThemes()) {
-    const option = makeElement("option", "", theme.name);
+    const option = el("option", "", theme.name);
     option.value = theme.id;
     themeSelect.append(option);
   }
-  const close = makeElement("button", "atui-icon-button", "×");
+  const close = el("button", "atui-icon-button", "×");
   close.type = "button";
   close.setAttribute("aria-label", "关闭 Anime Tavern UI");
   topActions.append(hostStatus, themeSelect, close);
   topbar.append(brand, topActions);
 
-  const workspace = makeElement("div", "atui-workspace");
-
-  const sidebar = makeElement("aside", "atui-sidebar");
-  const sideTitle = makeElement("div", "atui-section-heading", "角色");
-  const search = makeElement("input", "atui-search");
+  const workspace = el("div", "atui-workspace");
+  const sidebar = el("aside", "atui-sidebar");
+  const sideTitle = el("div", "atui-section-heading", "角色");
+  const search = el("input", "atui-search");
   search.type = "search";
   search.placeholder = "搜索角色…";
   search.setAttribute("aria-label", "搜索角色");
-  const characterList = makeElement("div", "atui-character-list");
-  for (const character of SAMPLE_CHARACTERS) {
-    const item = makeElement("button", `atui-character${character.id === "sample-1" ? " is-active" : ""}`);
-    item.type = "button";
-    item.dataset.characterId = character.id;
-    const avatar = makeElement("span", `atui-avatar tone-${character.tone}`, character.initials);
-    const meta = makeElement("span", "atui-character-meta");
-    meta.append(makeElement("strong", "", character.name), makeElement("small", "", character.detail));
-    item.append(avatar, meta);
-    characterList.append(item);
-  }
-  const sideFooter = makeElement("div", "atui-sidebar-footer", "示例角色 · 尚未连接酒馆角色数据");
+  const characterList = el("div", "atui-character-list");
+  const sideFooter = el("div", "atui-sidebar-footer", "角色数据来自当前酒馆");
   sidebar.append(sideTitle, search, characterList, sideFooter);
 
-  const chat = makeElement("main", "atui-chat");
-  const chatHeader = makeElement("div", "atui-chat-header");
-  const chatIdentity = makeElement("div", "atui-chat-identity");
-  chatIdentity.append(
-    makeElement("span", "atui-chat-avatar", "月"),
-    makeElement("span", "atui-chat-title-group"),
-  );
-  const titleGroup = chatIdentity.lastChild;
-  titleGroup.append(makeElement("strong", "", "伊莉雅·月影"), makeElement("small", "", "月神殿 · 祭司助理"));
-  const modeToggle = makeElement("button", "atui-chat-mode", "切换视觉小说模式");
+  const chat = el("main", "atui-chat");
+  const chatHeader = el("div", "atui-chat-header");
+  const chatIdentity = el("div", "atui-chat-identity");
+  const chatAvatar = el("span", "atui-chat-avatar", "✦");
+  const titleGroup = el("span", "atui-chat-title-group");
+  const chatTitle = el("strong", "", "尚未选择角色");
+  const chatSubtitle = el("small", "", "等待酒馆数据");
+  titleGroup.append(chatTitle, chatSubtitle);
+  chatIdentity.append(chatAvatar, titleGroup);
+  const modeToggle = el("button", "atui-chat-mode", "切换视觉小说模式");
   modeToggle.type = "button";
   chatHeader.append(chatIdentity, modeToggle);
 
-  const messages = makeElement("div", "atui-messages");
-  const date = makeElement("div", "atui-date-divider", "今日 · 示例对话");
-  const assistantMessage = makeElement("article", "atui-message assistant");
-  assistantMessage.append(
-    makeElement("span", "atui-message-avatar", "月"),
-    makeElement("div", "atui-message-body"),
-  );
-  const assistantBody = assistantMessage.lastChild;
-  assistantBody.append(
-    makeElement("strong", "atui-message-name", "伊莉雅·月影"),
-    makeElement("p", "atui-message-text", "欢迎来到 Anime Tavern UI。这里将逐步成为你的沉浸式二次元酒馆界面。"),
-    makeElement("time", "atui-message-time", "示例消息"),
-  );
-  const userMessage = makeElement("article", "atui-message user");
-  userMessage.append(makeElement("div", "atui-message-body"));
-  userMessage.firstChild.append(
-    makeElement("strong", "atui-message-name", "你"),
-    makeElement("p", "atui-message-text", "先看看新的界面布局。"),
-  );
-  messages.append(date, assistantMessage, userMessage);
-
-  const novelStage = makeElement("section", "atui-novel-stage");
+  const messages = el("div", "atui-messages");
+  const novelStage = el("section", "atui-novel-stage");
   novelStage.hidden = true;
   novelStage.append(
-    makeElement("div", "atui-novel-scene-label", "SCENE 01 · MOONLIT GARDEN"),
-    makeElement("div", "atui-novel-character", "月"),
-    makeElement("div", "atui-novel-dialogue"),
+    el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
+    el("div", "atui-novel-character", "✦"),
+    el("div", "atui-novel-dialogue"),
   );
   const novelDialogue = novelStage.lastChild;
-  novelDialogue.append(
-    makeElement("strong", "atui-novel-name", "伊莉雅·月影"),
-    makeElement("p", "", "夜色正好。能和你一起在月光下散步，我很开心。"),
-  );
+  const novelName = el("strong", "atui-novel-name", "等待角色消息");
+  const novelText = el("p", "", "切换到视觉小说模式后，显示当前聊天最近一条角色消息。");
+  novelDialogue.append(novelName, novelText);
 
-  const composer = makeElement("div", "atui-composer");
-  const composerHint = makeElement("span", "atui-composer-hint", "聊天输入区将在宿主适配阶段接入");
-  const composerInput = makeElement("input", "atui-composer-input");
+  const composer = el("div", "atui-composer");
+  composer.append(el("span", "atui-composer-hint", "发送操作仍由酒馆原生聊天栏处理"));
+  const composerInput = el("input", "atui-composer-input");
   composerInput.type = "text";
-  composerInput.placeholder = "当前为界面预览，尚未连接真实聊天…";
+  composerInput.placeholder = "请使用酒馆原生输入框发送消息";
   composerInput.disabled = true;
-  const send = makeElement("button", "atui-send-button", "发送");
+  const send = el("button", "atui-send-button", "发送");
   send.type = "button";
   send.disabled = true;
-  composer.append(composerHint, composerInput, send);
+  composer.append(composerInput, send);
   chat.append(chatHeader, messages, novelStage, composer);
 
-  const inspector = makeElement("aside", "atui-inspector");
-  inspector.append(
-    makeElement("div", "atui-section-heading", "角色信息"),
-    makeElement("div", "atui-profile-art", "月"),
-    makeElement("h3", "atui-profile-name", "伊莉雅·月影"),
-    makeElement("p", "atui-profile-subtitle", "月神殿 · 祭司助理"),
-    makeElement("div", "atui-info-divider"),
-    makeElement("div", "atui-info-row", "关系　　命定之人"),
-    makeElement("div", "atui-info-row", "好感度　52"),
-    makeElement("div", "atui-info-note", "此处为布局示例，不读取真实角色卡数据。"),
-  );
+  const inspector = el("aside", "atui-inspector");
+  const infoTitle = el("div", "atui-section-heading", "角色信息");
+  const profileArt = el("div", "atui-profile-art", "✦");
+  const profileName = el("h3", "atui-profile-name", "未选择角色");
+  const profileSubtitle = el("p", "atui-profile-subtitle", "角色资料会随当前聊天更新");
+  const infoDivider = el("div", "atui-info-divider");
+  const infoNote = el("div", "atui-info-note", "界面只读取酒馆当前公开上下文，不修改角色卡或聊天数据。");
+  inspector.append(infoTitle, profileArt, profileName, profileSubtitle, infoDivider, infoNote);
 
-  const mobileNav = makeElement("nav", "atui-mobile-nav");
-  const navItems = [
-    ["characters", "角色", "♙"],
-    ["chat", "聊天", "✧"],
-    ["details", "详情", "▤"],
-  ];
-  for (const [id, label, icon] of navItems) {
-    const button = makeElement("button", `atui-mobile-tab${id === "chat" ? " is-active" : ""}`);
+  const mobileNav = el("nav", "atui-mobile-nav");
+  for (const [id, label, icon] of [
+    ["characters", "角色", "♙"], ["chat", "聊天", "✧"], ["details", "详情", "▤"],
+  ]) {
+    const button = el("button", `atui-mobile-tab${id === "chat" ? " is-active" : ""}`);
     button.type = "button";
     button.dataset.target = id;
-    button.append(makeElement("span", "atui-mobile-icon", icon), makeElement("small", "", label));
+    button.append(el("span", "atui-mobile-icon", icon), el("small", "", label));
     mobileNav.append(button);
   }
 
@@ -177,9 +131,94 @@ export function mountShell({ host, settings, onThemeChange }) {
   root.append(launcher, app);
   document.body.append(root);
 
+  let snapshot = initialSnapshot ?? {
+    characters: [], messages: [], activeCharacter: null, activeName: "",
+    activeDescription: "", userName: "你", isGroup: false, messageCount: 0,
+  };
+  let chatMode = "bubble";
+  let selectedCharacterId = snapshot.activeCharacterId ?? null;
+
+  function renderCharacters() {
+    characterList.replaceChildren();
+    const query = search.value.trim().toLocaleLowerCase();
+    const visible = (snapshot.characters ?? []).filter((character) =>
+      `${character.name} ${character.description}`.toLocaleLowerCase().includes(query));
+    if (!visible.length) {
+      characterList.append(el("p", "atui-empty-state",
+        snapshot.characters?.length ? "没有匹配的角色" : "当前酒馆没有可显示的角色"));
+    }
+    for (const character of visible) {
+      const active = character.id === selectedCharacterId;
+      const item = el("button", `atui-character${active ? " is-active" : ""}`);
+      item.type = "button";
+      item.dataset.characterId = String(character.id);
+      const initials = [...character.name].slice(0, 1).join("") || "✦";
+      const avatar = el("span", "atui-avatar", initials);
+      const meta = el("span", "atui-character-meta");
+      meta.append(el("strong", "", character.name), el("small", "", character.description || "角色卡"));
+      item.append(avatar, meta);
+      item.addEventListener("click", () => {
+        selectedCharacterId = character.id;
+        renderCharacters();
+        onSelectCharacter?.(character.id);
+      });
+      characterList.append(item);
+    }
+    sideFooter.textContent = `酒馆角色：${snapshot.characters?.length ?? 0} 位`;
+  }
+
+  function renderMessages() {
+    messages.replaceChildren();
+    messages.append(el("div", "atui-date-divider",
+      `当前聊天 · ${snapshot.messageCount ?? snapshot.messages?.length ?? 0} 条消息`));
+    const list = snapshot.messages ?? [];
+    if (!list.length) {
+      messages.append(el("p", "atui-empty-state", "当前聊天还没有消息"));
+    }
+    for (const message of list) {
+      if (message.isSystem) continue;
+      const isUser = message.isUser;
+      const article = el("article", `atui-message ${isUser ? "user" : "assistant"}`);
+      if (!isUser) article.append(el("span", "atui-message-avatar",
+        [...(message.name || snapshot.activeName || "✦")].slice(0, 1).join("")));
+      const body = el("div", "atui-message-body");
+      body.append(
+        el("strong", "atui-message-name", isUser ? (snapshot.userName || "你") : (message.name || snapshot.activeName || "角色")),
+        el("p", "atui-message-text", message.text),
+      );
+      if (message.sendDate) body.append(el("time", "atui-message-time", message.sendDate));
+      article.append(body);
+      messages.append(article);
+    }
+    const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
+    novelName.textContent = latestCharacterMessage?.name || snapshot.activeName || "角色";
+    novelText.textContent = latestCharacterMessage?.text || "当前聊天还没有角色消息。";
+    novelStage.querySelector(".atui-novel-character").textContent =
+      [...(snapshot.activeName || "✦")].slice(0, 1).join("");
+  }
+
+  function renderSnapshot(nextSnapshot) {
+    snapshot = nextSnapshot ?? snapshot;
+    if (snapshot.activeCharacterId !== undefined && snapshot.activeCharacterId !== null) {
+      selectedCharacterId = snapshot.activeCharacterId;
+    }
+    chatTitle.textContent = snapshot.activeName || "尚未选择角色";
+    chatSubtitle.textContent = snapshot.isGroup ? "群组聊天" : (snapshot.activeDescription || "当前角色");
+    chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
+    profileArt.textContent = chatAvatar.textContent;
+    profileName.textContent = snapshot.activeName || "未选择角色";
+    profileSubtitle.textContent = snapshot.activeDescription || (snapshot.isGroup ? "群组聊天" : "当前角色");
+    infoNote.textContent = snapshot.isGroup
+      ? "当前为群组聊天。消息由酒馆原生群聊系统管理。"
+      : "资料来自酒馆当前角色上下文；本界面不会修改角色卡数据。";
+    renderCharacters();
+    renderMessages();
+  }
+
   const activeTheme = getTheme(settings.activeTheme);
   themeSelect.value = activeTheme.id;
   applyTheme(activeTheme.id, root);
+  renderSnapshot(snapshot);
 
   const setOpen = (open) => {
     app.hidden = !open;
@@ -187,68 +226,43 @@ export function mountShell({ host, settings, onThemeChange }) {
     launcher.setAttribute("aria-expanded", String(open));
     if (open) root.dataset.mobileView = "chat";
   };
-
   launcher.addEventListener("click", () => setOpen(true));
   close.addEventListener("click", () => setOpen(false));
-
-  let chatMode = "bubble";
+  themeSelect.addEventListener("change", () => {
+    const theme = applyTheme(themeSelect.value, root);
+    onThemeChange?.(theme.id);
+  });
   modeToggle.addEventListener("click", () => {
     chatMode = chatMode === "bubble" ? "novel" : "bubble";
     const isNovel = chatMode === "novel";
     messages.hidden = isNovel;
     novelStage.hidden = !isNovel;
     modeToggle.textContent = isNovel ? "切换气泡模式" : "切换视觉小说模式";
-    chatHeader.querySelector(".atui-chat-mode")?.setAttribute("aria-pressed", String(isNovel));
+    modeToggle.setAttribute("aria-pressed", String(isNovel));
   });
-
-  themeSelect.addEventListener("change", () => {
-    const theme = applyTheme(themeSelect.value, root);
-    onThemeChange?.(theme.id);
-  });
-
+  search.addEventListener("input", renderCharacters);
   for (const button of mobileNav.querySelectorAll("[data-target]")) {
     button.addEventListener("click", () => {
-      const target = button.dataset.target;
-      root.dataset.mobileView = target;
+      root.dataset.mobileView = button.dataset.target;
       for (const tab of mobileNav.querySelectorAll("[data-target]")) {
         tab.classList.toggle("is-active", tab === button);
       }
     });
   }
 
-  search.addEventListener("input", () => {
-    const query = search.value.trim().toLocaleLowerCase();
-    for (const item of characterList.querySelectorAll("[data-character-id]")) {
-      const character = SAMPLE_CHARACTERS.find((entry) => entry.id === item.dataset.characterId);
-      item.hidden = !`${character.name} ${character.detail}`.toLocaleLowerCase().includes(query);
-    }
-  });
-
-  for (const item of characterList.querySelectorAll("[data-character-id]")) {
-    item.addEventListener("click", () => {
-      for (const other of characterList.querySelectorAll("[data-character-id]")) {
-        other.classList.toggle("is-active", other === item);
-      }
-      const character = SAMPLE_CHARACTERS.find((entry) => entry.id === item.dataset.characterId);
-      if (!character) return;
-      chatIdentity.querySelector(".atui-chat-avatar").textContent = character.initials;
-      titleGroup.querySelector("strong").textContent = character.name;
-      titleGroup.querySelector("small").textContent = character.detail;
-      inspector.querySelector(".atui-profile-art").textContent = character.initials;
-      inspector.querySelector(".atui-profile-name").textContent = character.name;
-      inspector.querySelector(".atui-profile-subtitle").textContent = character.detail;
-      novelStage.querySelector(".atui-novel-character").textContent = character.initials;
-      novelDialogue.querySelector(".atui-novel-name").textContent = character.name;
-    });
-  }
+  const unsubscribe = typeof subscribe === "function"
+    ? subscribe(() => renderSnapshot(subscribe.getSnapshot?.()))
+    : null;
 
   return {
+    update(nextSnapshot) { renderSnapshot(nextSnapshot); },
     setTheme(themeId) {
       const theme = applyTheme(themeId, root);
       themeSelect.value = theme.id;
       onThemeChange?.(theme.id);
     },
     dispose() {
+      if (typeof unsubscribe === "function") unsubscribe();
       root.remove();
     },
   };
