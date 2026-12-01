@@ -45,10 +45,19 @@ export async function detectHost(scope = globalThis) {
 }
 
 function toImageList(message) {
-  const candidates = [message?.image, message?.extra?.image, ...(Array.isArray(message?.images) ? message.images : []), ...(Array.isArray(message?.extra?.images) ? message.extra.images : [])];
-  return [...new Set(candidates.map((item) => typeof item === "string" ? item : toText(item?.url ?? item?.src)).filter((value) => value.startsWith("/") || /^https?:\\/\\//i.test(value)))].slice(0, 8);
+  const candidates = [
+    message?.image,
+    message?.extra?.image,
+    ...(Array.isArray(message?.images) ? message.images : []),
+    ...(Array.isArray(message?.extra?.images) ? message.extra.images : []),
+  ];
+  const urls = candidates.map((item) =>
+    typeof item === "string" ? item : toText(item?.url ?? item?.src)
+  ).filter((value) =>
+    value.startsWith("/") || value.startsWith("https://") || value.startsWith("http://")
+  );
+  return [...new Set(urls)].slice(0, 8);
 }
-
 function toText(value) {
   if (typeof value === "string") return value;
   if (typeof value === "number") return String(value);
