@@ -39,3 +39,14 @@ test("stop delegates to native stop button and fails closed when absent", () => 
   assert.equal(stop.clicks, 1);
   assert.equal(stopThroughNativeControls({}), false);
 });
+
+
+test("dispatches input events using the host document window constructor", () => {
+  const input = makeElement(), send = makeElement();
+  const seen = [];
+  class HostEvent { constructor(type, options) { this.type = type; this.bubbles = options.bubbles; } }
+  input.ownerDocument = { defaultView: { Event: HostEvent } };
+  input.dispatchEvent = (event) => seen.push(event.constructor);
+  assert.equal(sendThroughNativeControls("hello", { input, send }), true);
+  assert.deepEqual(seen, [HostEvent, HostEvent]);
+});
