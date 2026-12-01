@@ -115,3 +115,21 @@ test("normalizes only safe image attachment URLs", async () => {
     "https://cdn.example/image.png", "/user/images/a.webp",
   ]);
 });
+
+
+test("normalizes message edit and swipe metadata when present", async () => {
+  const { readHostSnapshot } = await import("../src/host/host-adapter.js");
+  const context = {
+    chat: [{
+      name: "角色", mes: "修改后的内容", is_user: false,
+      extra: { edit_date: "2026-12-02" },
+      swipe_id: 1, swipes: ["原始回复", "修改后的内容"],
+    }],
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { chatContent: true },
+  });
+  assert.equal(snapshot.messages[0].isEdited, true);
+  assert.equal(snapshot.messages[0].swipeIndex, 1);
+  assert.equal(snapshot.messages[0].swipeCount, 2);
+});
