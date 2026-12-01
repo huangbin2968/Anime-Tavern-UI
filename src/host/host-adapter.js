@@ -116,6 +116,9 @@ export function readHostSnapshot(host, {
     isAssistant: !message?.is_user && !message?.is_system,
     sendDate: toText(message?.send_date),
     images: toImageList(message),
+    isEdited: Boolean(message?.extra?.edit_date || message?.extra?.edited),
+    swipeIndex: Number.isInteger(message?.swipe_id) ? message.swipe_id : null,
+    swipeCount: Array.isArray(message?.swipes) ? message.swipes.length : 0,
   }));
 
   return {
