@@ -98,3 +98,20 @@ test("does not expose character or chat data until each permission is granted", 
   assert.deepEqual(chatOnly.characters, []);
   assert.equal(chatOnly.messages[0].text, "Private message");
 });
+
+
+test("normalizes only safe image attachment URLs", async () => {
+  const { readHostSnapshot } = await import("../src/host/host-adapter.js");
+  const context = {
+    chat: [{
+      name: "角色", mes: "看这张图",
+      extra: { images: ["https://cdn.example/image.png", "javascript:alert(1)", "/user/images/a.webp"] },
+    }],
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { chatContent: true },
+  });
+  assert.deepEqual(snapshot.messages[0].images, [
+    "https://cdn.example/image.png", "/user/images/a.webp",
+  ]);
+});
