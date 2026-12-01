@@ -6,10 +6,5 @@
   "author": "huangbin2968",
   "version": "0.1.0",
   "homePage": "https://github.com/huangbin2968/Anime-Tavern-UI",
-  "auto_update": true,
-  "hooks": {
-    "activate": "onActivate",
-    "enable": "onActivate",
-    "disable": "onDisable"
-  }
+  "auto_update": true
 }
