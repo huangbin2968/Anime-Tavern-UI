@@ -1,26 +1,24 @@
-import blackGoldTheme from "../themes/black-gold/theme.json" with { type: "json" };
+import blackGoldTheme from "../themes/black-gold/theme.js";
 
 const THEMES = new Map([[blackGoldTheme.id, blackGoldTheme]]);
 
-function applyTheme(themeId) {
+function applyTheme(themeId, target) {
   const theme = THEMES.get(themeId) ?? blackGoldTheme;
-  const root = document.documentElement;
-  root.dataset.atuiTheme = theme.id;
+  target.dataset.atuiTheme = theme.id;
 
   const colors = theme.appearance.colors;
-  root.style.setProperty("--atui-bg", colors.background);
-  root.style.setProperty("--atui-surface", colors.surface);
-  root.style.setProperty("--atui-surface-raised", colors.surfaceRaised);
-  root.style.setProperty("--atui-text", colors.text);
-  root.style.setProperty("--atui-muted", colors.muted);
-  root.style.setProperty("--atui-accent", colors.accent);
-  root.style.setProperty("--atui-accent-strong", colors.accentStrong);
-  root.style.setProperty("--atui-border", colors.border);
+  target.style.setProperty("--atui-bg", colors.background);
+  target.style.setProperty("--atui-surface", colors.surface);
+  target.style.setProperty("--atui-surface-raised", colors.surfaceRaised);
+  target.style.setProperty("--atui-text", colors.text);
+  target.style.setProperty("--atui-muted", colors.muted);
+  target.style.setProperty("--atui-accent", colors.accent);
+  target.style.setProperty("--atui-accent-strong", colors.accentStrong);
+  target.style.setProperty("--atui-border", colors.border);
 }
 
 export function mountShell({ host, settings, onThemeChange }) {
-  const existing = document.querySelector("[data-atui-root]");
-  if (existing) existing.remove();
+  document.querySelector("[data-atui-root]")?.remove();
 
   const root = document.createElement("div");
   root.className = "atui-root";
@@ -51,15 +49,14 @@ export function mountShell({ host, settings, onThemeChange }) {
 
   const themeValue = document.createElement("span");
   themeValue.className = "atui-theme-value";
-  themeValue.textContent = "黑金幻想";
+  themeValue.textContent = blackGoldTheme.name;
 
   themeLabel.append(themeValue);
   panel.append(heading, status, themeLabel);
   root.append(launcher, panel);
   document.body.append(root);
 
-  const activeTheme = settings.activeTheme ?? "black-gold";
-  applyTheme(activeTheme);
+  applyTheme(settings.activeTheme ?? blackGoldTheme.id, root);
 
   launcher.addEventListener("click", () => {
     const opening = panel.hidden;
@@ -69,12 +66,11 @@ export function mountShell({ host, settings, onThemeChange }) {
 
   return {
     setTheme(themeId) {
-      applyTheme(themeId);
+      applyTheme(themeId, root);
       onThemeChange?.(themeId);
     },
     dispose() {
       root.remove();
-      delete document.documentElement.dataset.atuiTheme;
     },
   };
 }
