@@ -167,3 +167,5 @@
 }
 .atui-novel-name { color:var(--atui-accent-strong); font-size:12px; }
 .atui-novel-dialogue p { margin:8px 0 0; color:var(--atui-text); font-size:13px; line-height:1.9; }
+
+.atui-empty-state { margin:12px 4px; color:var(--atui-muted); font-size:11px; line-height:1.7; }
