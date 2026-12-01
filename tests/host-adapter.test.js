@@ -41,7 +41,9 @@ test("normalizes current characters and chat messages without mutating source da
     name1: "玩家",
     name2: "伊莉雅",
   };
-  const snapshot = readHostSnapshot({ kind: "sillytavern", context });
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { characterData: true, chatContent: true },
+  });
   assert.equal(snapshot.characters[0].name, "伊莉雅");
   assert.equal(snapshot.activeName, "伊莉雅");
   assert.equal(snapshot.messages[0].text, "你好");
@@ -71,4 +73,28 @@ test("subscribes to available host events and removes listeners on dispose", () 
   assert.equal(updates, 2);
   dispose();
   assert.equal([...listeners.values()].flat().length, 0);
+});
+
+test("does not expose character or chat data until each permission is granted", () => {
+  const context = {
+    characters: [{ name: "Private Character" }],
+    characterId: 0,
+    chat: [{ name: "Private Character", mes: "Private message" }],
+  };
+  const denied = readHostSnapshot({ kind: "sillytavern", context });
+  assert.deepEqual(denied.characters, []);
+  assert.deepEqual(denied.messages, []);
+  assert.equal(denied.activeName, "数据访问未授权");
+
+  const characterOnly = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { characterData: true },
+  });
+  assert.equal(characterOnly.characters[0].name, "Private Character");
+  assert.deepEqual(characterOnly.messages, []);
+
+  const chatOnly = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { chatContent: true },
+  });
+  assert.deepEqual(chatOnly.characters, []);
+  assert.equal(chatOnly.messages[0].text, "Private message");
 });
