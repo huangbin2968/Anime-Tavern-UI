@@ -133,3 +133,22 @@ test("normalizes message edit and swipe metadata when present", async () => {
   assert.equal(snapshot.messages[0].swipeIndex, 1);
   assert.equal(snapshot.messages[0].swipeCount, 2);
 });
+
+
+test("exposes host generation state and subscribes to lifecycle events", () => {
+  const context = {
+    isGenerating: true,
+    chat: [],
+    eventSource: { on(name, handler) { this.last = [name, handler]; }, removeListener() {} },
+    event_types: { GENERATION_STARTED: "generation_started" },
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { chatContent: true },
+  });
+  assert.equal(snapshot.isGenerating, true);
+  let notified = false;
+  const dispose = subscribeHostEvents({ context }, () => { notified = true; });
+  context.eventSource.last[1]();
+  assert.equal(notified, true);
+  dispose();
+});
