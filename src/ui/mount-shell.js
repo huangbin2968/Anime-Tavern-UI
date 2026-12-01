@@ -92,7 +92,7 @@ export function mountShell({
   );
   const novelDialogue = novelStage.lastChild;
   const novelName = el("strong", "atui-novel-name", "等待角色消息");
-  const novelText = el("p", "", "切换到视觉小说模式后，显示当前聊天最近一条角色消息。");
+  const novelText = el("div", "", "切换到视觉小说模式后，显示当前聊天最近一条角色消息。");
   novelDialogue.append(novelName, novelText);
 
   const composer = el("div", "atui-composer");
