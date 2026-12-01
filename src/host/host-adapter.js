@@ -46,7 +46,7 @@ export async function detectHost(scope = globalThis) {
 
 function toImageList(message) {
   const candidates = [message?.image, message?.extra?.image, ...(Array.isArray(message?.images) ? message.images : []), ...(Array.isArray(message?.extra?.images) ? message.extra.images : [])];
-  return [...new Set(candidates.map((item) => typeof item === "string" ? item : toText(item?.url ?? item?.src)).filter((value) => /^(https?:\\/\\/|\\/)/i.test(value)))].slice(0, 8);
+  return [...new Set(candidates.map((item) => typeof item === "string" ? item : toText(item?.url ?? item?.src)).filter((value) => value.startsWith("/") || /^https?:\\/\\//i.test(value)))].slice(0, 8);
 }
 
 function toText(value) {
