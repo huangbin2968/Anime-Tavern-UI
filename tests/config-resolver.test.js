@@ -8,11 +8,7 @@ test("merges layers from low to high precedence", () => {
     { name: "theme", values: { panel: { width: 360 }, mode: "novel" } },
     { name: "character", values: { panel: { visible: false } } },
   ]);
-
-  assert.deepEqual(result.value, {
-    panel: { width: 360, visible: false },
-    mode: "novel",
-  });
+  assert.deepEqual(result.value, { panel: { width: 360, visible: false }, mode: "novel" });
 });
 
 test("mandatory constraints override user-facing configuration", () => {
@@ -26,7 +22,6 @@ test("mandatory constraints override user-facing configuration", () => {
       { name: "device-safety", values: { touchTarget: 44 } },
     ],
   );
-
   assert.equal(result.value.motion, "reduced");
   assert.equal(result.value.touchTarget, 44);
   assert.equal(result.sources.motion, "accessibility");
@@ -38,7 +33,6 @@ test("records the source of each effective leaf value", () => {
     { name: "defaults", values: { colors: { text: "#fff", accent: "#c90" } } },
     { name: "theme", values: { colors: { accent: "#e5b94c" } } },
   ]);
-
   assert.equal(result.sources["colors.text"], "defaults");
   assert.equal(result.sources["colors.accent"], "theme");
 });
@@ -48,10 +42,14 @@ test("replaces arrays rather than merging by index", () => {
     { name: "defaults", values: { navigation: ["chat", "characters"] } },
     { name: "device", values: { navigation: ["chat", "settings"] } },
   ]);
-
   assert.deepEqual(result.value.navigation, ["chat", "settings"]);
 });
 
 test("rejects malformed layers", () => {
   assert.throws(() => resolveConfig([{ name: "broken", values: null }]), TypeError);
+});
+
+test("rejects prototype-pollution keys in imported configuration", () => {
+  const unsafe = JSON.parse('{"__proto__":{"polluted":true}}');
+  assert.throws(() => resolveConfig([{ name: "imported-theme", values: unsafe }]), /Unsafe configuration key/);
 });
