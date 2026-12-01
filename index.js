@@ -20,9 +20,14 @@ export async function onActivate() {
       subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
       onPermissionsChange: async (nextPermissions) => {
         const permissions = { ...settings.permissions, ...nextPermissions };
-        await store.save({ ...settings, permissions });
-        settings.permissions = permissions;
-        mounted?.update(getSnapshot());
+        try {
+          await store.save({ ...settings, permissions });
+          settings.permissions = permissions;
+          mounted?.update(getSnapshot());
+        } catch (error) {
+          console.error("[Anime Tavern UI] could not save data permissions.", error);
+          mounted?.update(getSnapshot());
+        }
       },
       onThemeChange: async (activeTheme) => {
         settings.activeTheme = activeTheme;
