@@ -135,3 +135,35 @@
     transition-duration:.01ms!important; scroll-behavior:auto!important;
   }
 }
+
+/* Visual-novel presentation preview */
+.atui-chat-mode {
+  min-height:34px; padding:6px 11px; border:1px solid var(--atui-border);
+  border-radius:999px; color:var(--atui-accent-strong); background:var(--atui-surface);
+  font-size:10px; cursor:pointer;
+}
+.atui-novel-stage {
+  position:relative; display:flex; flex:1; flex-direction:column; align-items:center; justify-content:flex-end;
+  min-height:0; overflow:hidden; padding:22px;
+  background:
+    radial-gradient(ellipse at 50% 24%, color-mix(in srgb,var(--atui-accent) 22%,transparent),transparent 45%),
+    linear-gradient(180deg,var(--atui-surface-raised),var(--atui-background));
+}
+.atui-novel-stage[hidden] { display:none; }
+.atui-novel-scene-label {
+  position:absolute; top:20px; left:22px; color:var(--atui-muted);
+  font-size:9px; letter-spacing:.18em;
+}
+.atui-novel-character {
+  display:grid; place-items:center; width:min(34vw,220px); height:min(42vh,330px);
+  margin-bottom:20px; border:1px solid var(--atui-border); border-radius:48% 48% 16px 16px;
+  color:var(--atui-accent-strong); background:radial-gradient(ellipse at 50% 30%,var(--atui-surface-raised),var(--atui-background));
+  box-shadow:0 18px 50px rgba(0,0,0,.25); font-size:clamp(52px,10vw,92px); font-weight:800;
+}
+.atui-novel-dialogue {
+  width:min(760px,100%); padding:18px 22px; border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-large); background:color-mix(in srgb,var(--atui-surface) 92%,transparent);
+  box-shadow:0 12px 40px rgba(0,0,0,.2); backdrop-filter:blur(12px);
+}
+.atui-novel-name { color:var(--atui-accent-strong); font-size:12px; }
+.atui-novel-dialogue p { margin:8px 0 0; color:var(--atui-text); font-size:13px; line-height:1.9; }
