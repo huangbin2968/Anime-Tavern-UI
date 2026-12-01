@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 
 export function mountShell({
   host, settings, onThemeChange, onPermissionsChange, initialSnapshot,
-  onSelectCharacter, onSendMessage, onStopGeneration, subscribe,
+  onSelectCharacter, onSendMessage, onStopGeneration, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
 
@@ -129,10 +129,10 @@ export function mountShell({
   const composerInput = el("input", "atui-composer-input");
   composerInput.type = "text";
   composerInput.placeholder = "输入消息…";
-  composerInput.disabled = typeof onSendMessage !== "function";
+  composerInput.disabled = !nativeChatAvailable || typeof onSendMessage !== "function";
   const send = el("button", "atui-send-button", "发送");
   send.type = "button";
-  send.disabled = typeof onSendMessage !== "function";
+  send.disabled = composerInput.disabled;
   const stop = el("button", "atui-stop-button", "停止");
   stop.type = "button";
   stop.hidden = true;
