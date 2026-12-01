@@ -37,6 +37,32 @@ export function mountShell({
 
   const app = el("section", "atui-app");
   app.hidden = true;
+  const lightbox = el("div", "atui-lightbox");
+  lightbox.hidden = true;
+  lightbox.setAttribute("role", "dialog");
+  lightbox.setAttribute("aria-modal", "true");
+  lightbox.setAttribute("aria-label", "图片预览");
+  const lightboxClose = el("button", "atui-lightbox-close", "×");
+  lightboxClose.type = "button";
+  lightboxClose.setAttribute("aria-label", "关闭图片预览");
+  const lightboxImage = el("img", "atui-lightbox-image");
+  lightboxImage.alt = "聊天图片预览";
+  lightbox.append(lightboxClose, lightboxImage);
+  const openLightbox = (src) => {
+    if (!src) return;
+    lightboxImage.src = src;
+    lightbox.hidden = false;
+    lightboxClose.focus();
+  };
+  const closeLightbox = () => {
+    lightbox.hidden = true;
+    lightboxImage.removeAttribute("src");
+  };
+  lightboxClose.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+  lightboxImage.addEventListener("click", closeLightbox);
   app.setAttribute("aria-label", "Anime Tavern UI 主界面");
 
   const topbar = el("header", "atui-topbar");
@@ -142,7 +168,7 @@ export function mountShell({
 
   workspace.append(sidebar, chat, inspector);
   app.append(topbar, workspace, mobileNav);
-  root.append(launcher, app);
+  root.append(launcher, app, lightbox);
   document.body.append(root);
 
   let snapshot = initialSnapshot ?? {
@@ -212,6 +238,7 @@ export function mountShell({
         image.alt = "聊天图片";
         image.src = imageUrl;
         image.addEventListener("error", () => image.remove(), { once: true });
+        image.addEventListener("click", () => openLightbox(image.src));
         body.append(image);
       }
       if (message.sendDate) body.append(el("time", "atui-message-time", message.sendDate));
@@ -259,6 +286,9 @@ export function mountShell({
   };
   launcher.addEventListener("click", () => setOpen(true));
   close.addEventListener("click", () => setOpen(false));
+  root.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !lightbox.hidden) closeLightbox();
+  });
   themeSelect.addEventListener("change", () => {
     const theme = applyTheme(themeSelect.value, root);
     onThemeChange?.(theme.id);
