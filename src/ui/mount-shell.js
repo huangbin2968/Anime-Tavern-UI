@@ -71,6 +71,7 @@ export function mountShell({
   const topActions = el("div", "atui-top-actions");
   const hostStatus = el("span", "atui-host-status",
     host.kind === "tauritavern" ? "TAURITAVERN" : "SILLYTAVERN");
+  const themePicker = el("div", "atui-theme-picker");
   const themeSelect = el("select", "atui-theme-select");
   themeSelect.setAttribute("aria-label", "切换主题");
   for (const theme of listThemes()) {
@@ -78,10 +79,13 @@ export function mountShell({
     option.value = theme.id;
     themeSelect.append(option);
   }
+  const themePreview = el("div", "atui-theme-preview");
+  const themeDescription = el("small", "atui-theme-description");
+  themePicker.append(themeSelect, themePreview, themeDescription);
   const close = el("button", "atui-icon-button", "×");
   close.type = "button";
   close.setAttribute("aria-label", "关闭 Anime Tavern UI");
-  topActions.append(hostStatus, themeSelect, close);
+  topActions.append(hostStatus, themePicker, close);
   topbar.append(brand, topActions);
 
   const workspace = el("div", "atui-workspace");
@@ -328,7 +332,19 @@ export function mountShell({
   }
 
   const activeTheme = getTheme(settings.activeTheme);
-  themeSelect.value = activeTheme.id;
+  function updateThemePicker(themeId) {
+    const theme = getTheme(themeId);
+    themeSelect.value = theme.id;
+    themePreview.replaceChildren();
+    for (const token of ["background", "surface", "accent", "accentStrong"]) {
+      const swatch = el("span", "atui-theme-swatch");
+      swatch.title = token;
+      swatch.style.backgroundColor = theme.appearance.colors[token];
+      themePreview.append(swatch);
+    }
+    themeDescription.textContent = theme.description;
+  }
+  updateThemePicker(activeTheme.id);
   applyTheme(activeTheme.id, root);
   renderSnapshot(snapshot);
 
@@ -345,6 +361,7 @@ export function mountShell({
   });
   themeSelect.addEventListener("change", () => {
     const theme = applyTheme(themeSelect.value, root);
+    updateThemePicker(theme.id);
     onThemeChange?.(theme.id);
   });
   modeToggle.addEventListener("click", () => {
@@ -379,7 +396,7 @@ export function mountShell({
     update(nextSnapshot) { renderSnapshot(nextSnapshot); },
     setTheme(themeId) {
       const theme = applyTheme(themeId, root);
-      themeSelect.value = theme.id;
+      updateThemePicker(theme.id);
       onThemeChange?.(theme.id);
     },
     dispose() {
