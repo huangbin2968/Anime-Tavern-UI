@@ -1,0 +1,95 @@
+.atui-root {
+  --atui-bg: #111014;
+  --atui-surface: #1b1820;
+  --atui-surface-raised: #26212b;
+  --atui-text: #f4ecdc;
+  --atui-muted: #b8aa96;
+  --atui-accent: #d6ad58;
+  --atui-accent-strong: #f0cc79;
+  --atui-border: rgba(214, 173, 88, 0.28);
+  color: var(--atui-text);
+  font: 500 14px/1.5 system-ui, sans-serif;
+}
+
+.atui-root,
+.atui-root * {
+  box-sizing: border-box;
+}
+
+.atui-launcher {
+  position: fixed;
+  z-index: 99990;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--atui-border);
+  border-radius: 999px;
+  color: var(--atui-text);
+  background: linear-gradient(135deg, var(--atui-surface-raised), var(--atui-bg));
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(255,255,255,.025);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.atui-launcher:focus-visible {
+  outline: 2px solid var(--atui-accent-strong);
+  outline-offset: 3px;
+}
+
+.atui-panel {
+  position: fixed;
+  z-index: 99989;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 58px);
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid var(--atui-border);
+  border-radius: 18px;
+  color: var(--atui-text);
+  background: linear-gradient(155deg, var(--atui-surface-raised), var(--atui-bg) 78%);
+  box-shadow: 0 18px 56px rgba(0, 0, 0, .46);
+  backdrop-filter: blur(18px);
+}
+
+.atui-panel[hidden] {
+  display: none;
+}
+
+.atui-heading {
+  margin-bottom: 10px;
+  color: var(--atui-accent-strong);
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: .04em;
+}
+
+.atui-status,
+.atui-theme-label {
+  color: var(--atui-muted);
+  font-size: 12px;
+}
+
+.atui-theme-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--atui-border);
+}
+
+.atui-theme-value {
+  color: var(--atui-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atui-root *,
+  .atui-root *::before,
+  .atui-root *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
