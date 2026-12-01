@@ -169,3 +169,7 @@
 .atui-novel-dialogue p { margin:8px 0 0; color:var(--atui-text); font-size:13px; line-height:1.9; }
 
 .atui-empty-state { margin:12px 4px; color:var(--atui-muted); font-size:11px; line-height:1.7; }
+
+.atui-access-panel { margin-top:22px; padding-top:16px; border-top:1px solid var(--atui-border); text-align:left; }
+.atui-permission-row { display:flex; align-items:center; gap:9px; margin:10px 0; color:var(--atui-text); font-size:10px; cursor:pointer; }
+.atui-permission-row input { width:16px; height:16px; accent-color:var(--atui-accent); }
