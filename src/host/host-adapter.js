@@ -44,6 +44,11 @@ export async function detectHost(scope = globalThis) {
   throw new Error("Unsupported host: no recognized TauriTavern or SillyTavern contract was found.");
 }
 
+function toImageList(message) {
+  const candidates = [message?.image, message?.extra?.image, ...(Array.isArray(message?.images) ? message.images : []), ...(Array.isArray(message?.extra?.images) ? message.extra.images : [])];
+  return [...new Set(candidates.map((item) => typeof item === "string" ? item : toText(item?.url ?? item?.src)).filter((value) => /^(https?:\\/\\/|\\/)/i.test(value)))].slice(0, 8);
+}
+
 function toText(value) {
   if (typeof value === "string") return value;
   if (typeof value === "number") return String(value);
@@ -101,6 +106,7 @@ export function readHostSnapshot(host, {
     isSystem: Boolean(message?.is_system),
     isAssistant: !message?.is_user && !message?.is_system,
     sendDate: toText(message?.send_date),
+    images: toImageList(message),
   }));
 
   return {
