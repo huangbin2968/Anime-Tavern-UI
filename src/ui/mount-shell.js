@@ -1,3 +1,4 @@
+import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 
 function el(tag, className = "", text) {
@@ -202,15 +203,16 @@ export function mountShell({
       const body = el("div", "atui-message-body");
       body.append(
         el("strong", "atui-message-name", isUser ? (snapshot.userName || "你") : (message.name || snapshot.activeName || "角色")),
-        el("p", "atui-message-text", message.text),
+        el("div", "atui-message-text"),
       );
+      body.lastChild.append(renderMarkdown(message.text));
       if (message.sendDate) body.append(el("time", "atui-message-time", message.sendDate));
       article.append(body);
       messages.append(article);
     }
     const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
     novelName.textContent = latestCharacterMessage?.name || snapshot.activeName || "角色";
-    novelText.textContent = latestCharacterMessage?.text || "当前聊天还没有角色消息。";
+    novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
     novelStage.querySelector(".atui-novel-character").textContent =
       [...(snapshot.activeName || "✦")].slice(0, 1).join("");
   }
