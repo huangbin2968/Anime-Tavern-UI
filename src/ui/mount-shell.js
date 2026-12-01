@@ -109,6 +109,8 @@ export function mountShell({
   chatHeader.append(chatIdentity, modeToggle);
 
   const messages = el("div", "atui-messages");
+  const groupNotice = el("div", "atui-group-notice", "群聊 · 不同角色的消息将分别标记");
+  groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
   novelStage.hidden = true;
   novelStage.append(
@@ -131,7 +133,7 @@ export function mountShell({
   send.type = "button";
   send.disabled = true;
   composer.append(composerInput, send);
-  chat.append(chatHeader, messages, novelStage, composer);
+  chat.append(chatHeader, groupNotice, messages, novelStage, composer);
 
   const inspector = el("aside", "atui-inspector");
   const infoTitle = el("div", "atui-section-heading", "角色信息");
@@ -249,7 +251,11 @@ export function mountShell({
         image.addEventListener("click", () => openLightbox(image.src));
         body.append(image);
       }
-      if (message.sendDate) body.append(el("time", "atui-message-time", message.sendDate));
+      const messageMeta = el("div", "atui-message-meta");
+      if (message.sendDate) messageMeta.append(el("time", "atui-message-time", message.sendDate));
+      if (message.isEdited) messageMeta.append(el("small", "atui-message-edited", "已编辑"));
+      if (message.swipeCount > 1 && message.swipeIndex !== null) messageMeta.append(el("small", "atui-message-swipe", `${message.swipeIndex + 1} / ${message.swipeCount}`));
+      if (messageMeta.childNodes.length) body.append(messageMeta);
       article.append(body);
       messages.append(article);
     }
@@ -269,6 +275,8 @@ export function mountShell({
       selectedCharacterId = snapshot.activeCharacterId;
     }
     chatTitle.textContent = snapshot.activeName || "尚未选择角色";
+    groupNotice.hidden = !snapshot.isGroup;
+    chat.classList.toggle("is-group-chat", Boolean(snapshot.isGroup));
     chatSubtitle.textContent = snapshot.isGroup ? "群组聊天" : (snapshot.activeDescription || "当前角色");
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
     const activeAvatar = snapshot.activeCharacter?.avatar;
