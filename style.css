@@ -1,158 +1,137 @@
 .atui-root {
-  --atui-background: #111014;
-  --atui-surface: #1b1820;
-  --atui-surface-raised: #26212b;
-  --atui-text: #f4ecdc;
-  --atui-muted: #b8aa96;
-  --atui-accent: #d6ad58;
-  --atui-accent-strong: #f0cc79;
-  --atui-border: rgba(214, 173, 88, .28);
-  --atui-radius-small: 8px;
-  --atui-radius-medium: 14px;
-  --atui-radius-large: 20px;
-  color: var(--atui-text);
-  font: 500 14px/1.5 system-ui, sans-serif;
-  color-scheme: light dark;
+  --atui-background: #111014; --atui-surface: #1b1820; --atui-surface-raised: #26212b;
+  --atui-text: #f4ecdc; --atui-muted: #b8aa96; --atui-accent: #d6ad58;
+  --atui-accent-strong: #f0cc79; --atui-border: rgba(214,173,88,.28);
+  --atui-radius-small: 8px; --atui-radius-medium: 14px; --atui-radius-large: 20px;
+  color: var(--atui-text); font: 500 14px/1.5 system-ui,sans-serif;
 }
-
-.atui-root,
-.atui-root * { box-sizing: border-box; }
-
+.atui-root,.atui-root * { box-sizing:border-box; }
+.atui-root button,.atui-root input,.atui-root select { font:inherit; }
+.atui-root button:focus-visible,.atui-root input:focus-visible,.atui-root select:focus-visible {
+  outline:2px solid var(--atui-accent-strong); outline-offset:2px;
+}
 .atui-launcher {
-  position: fixed;
-  z-index: 99990;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
-  min-height: 46px;
-  padding: 10px 17px;
-  border: 1px solid var(--atui-border);
-  border-radius: 999px;
-  color: var(--atui-text);
-  background: linear-gradient(135deg, var(--atui-surface-raised), var(--atui-background));
-  box-shadow: 0 8px 28px rgba(0,0,0,.34), inset 0 0 0 1px rgba(255,255,255,.025);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  position:fixed; z-index:99990; right:max(16px,env(safe-area-inset-right)); bottom:max(16px,env(safe-area-inset-bottom));
+  min-height:46px; padding:10px 17px; border:1px solid var(--atui-border); border-radius:999px;
+  color:var(--atui-text); background:linear-gradient(135deg,var(--atui-surface-raised),var(--atui-background));
+  box-shadow:0 8px 28px rgba(0,0,0,.34); cursor:pointer;
 }
-
-.atui-launcher:focus-visible,
-.atui-close:focus-visible,
-.atui-select:focus-visible {
-  outline: 2px solid var(--atui-accent-strong);
-  outline-offset: 3px;
+.atui-app {
+  position:fixed; z-index:99980; inset:0; display:flex; flex-direction:column;
+  color:var(--atui-text); background:var(--atui-background);
 }
-
-.atui-panel {
-  position: fixed;
-  z-index: 99989;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 62px);
-  width: min(360px, calc(100vw - 32px));
-  padding: 18px;
-  border: 1px solid var(--atui-border);
-  border-radius: var(--atui-radius-large);
-  color: var(--atui-text);
-  background: linear-gradient(155deg, var(--atui-surface-raised), var(--atui-background) 82%);
-  box-shadow: 0 18px 56px rgba(0,0,0,.46);
-  backdrop-filter: blur(18px);
+.atui-app[hidden] { display:none; }
+.atui-topbar {
+  height:62px; flex:0 0 62px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:0 22px; border-bottom:1px solid var(--atui-border); background:var(--atui-surface);
 }
-
-.atui-panel[hidden] { display: none; }
-
-.atui-panel-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+.atui-brand,.atui-top-actions { display:flex; align-items:center; gap:12px; }
+.atui-brand-mark { color:var(--atui-accent-strong); font-size:23px; }
+.atui-brand-name { font-size:12px; font-weight:850; letter-spacing:.16em; }
+.atui-host-status { color:var(--atui-muted); font-size:9px; letter-spacing:.12em; }
+.atui-theme-select {
+  min-height:36px; max-width:150px; padding:6px 10px; border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-small); color:var(--atui-text); background:var(--atui-surface-raised);
 }
-
-.atui-eyebrow {
-  color: var(--atui-accent);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .2em;
+.atui-icon-button {
+  width:36px; height:36px; border:1px solid var(--atui-border); border-radius:50%;
+  color:var(--atui-muted); background:transparent; font-size:22px; cursor:pointer;
 }
-
-.atui-heading {
-  margin: 3px 0 0;
-  color: var(--atui-text);
-  font-size: 18px;
-  font-weight: 760;
-  letter-spacing: .02em;
+.atui-workspace { display:grid; grid-template-columns:250px minmax(320px,1fr) 270px; min-height:0; flex:1; }
+.atui-sidebar,.atui-inspector { min-width:0; padding:20px 15px; background:var(--atui-surface); }
+.atui-sidebar { border-right:1px solid var(--atui-border); display:flex; flex-direction:column; }
+.atui-inspector { border-left:1px solid var(--atui-border); text-align:center; }
+.atui-section-heading { margin:0 0 16px; color:var(--atui-muted); font-size:11px; font-weight:800; letter-spacing:.12em; }
+.atui-search {
+  width:100%; min-height:38px; margin-bottom:14px; padding:8px 11px; border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-small); color:var(--atui-text); background:var(--atui-background);
 }
-
-.atui-close {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid var(--atui-border);
-  border-radius: 50%;
-  color: var(--atui-muted);
-  background: transparent;
-  font-size: 22px;
-  cursor: pointer;
+.atui-character-list { display:grid; gap:6px; overflow:auto; }
+.atui-character {
+  display:flex; align-items:center; gap:10px; width:100%; padding:9px; border:1px solid transparent;
+  border-radius:var(--atui-radius-medium); color:var(--atui-text); background:transparent; text-align:left; cursor:pointer;
 }
-
-.atui-status,
-.atui-description {
-  color: var(--atui-muted);
-  font-size: 12px;
+.atui-character.is-active { border-color:var(--atui-border); background:var(--atui-surface-raised); }
+.atui-avatar,.atui-chat-avatar,.atui-message-avatar {
+  display:grid; flex:0 0 auto; place-items:center; width:38px; height:38px; border-radius:13px;
+  color:#fff; font-weight:800; background:linear-gradient(145deg,#8475a9,#443951);
 }
-
-.atui-status { margin: 12px 0 18px; }
-
-.atui-field {
-  display: grid;
-  gap: 8px;
-  color: var(--atui-text);
-  font-size: 12px;
-  font-weight: 650;
+.tone-rose { background:linear-gradient(145deg,#d58cae,#75435f); }
+.tone-gold { background:linear-gradient(145deg,#c6a05d,#68502c); }
+.tone-lilac { background:linear-gradient(145deg,#a99acb,#514365); }
+.atui-character-meta { display:grid; gap:2px; min-width:0; }
+.atui-character-meta strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+.atui-character-meta small { color:var(--atui-muted); font-size:10px; }
+.atui-sidebar-footer { margin-top:auto; padding-top:14px; color:var(--atui-muted); font-size:9px; line-height:1.5; }
+.atui-chat { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--atui-background); }
+.atui-chat-header {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:68px; padding:12px 22px;
+  border-bottom:1px solid var(--atui-border);
 }
-
-.atui-select {
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid var(--atui-border);
-  border-radius: var(--atui-radius-medium);
-  color: var(--atui-text);
-  background: var(--atui-surface);
-  font: inherit;
+.atui-chat-identity { display:flex; align-items:center; gap:10px; }
+.atui-chat-avatar { width:40px; height:40px; }
+.atui-chat-title-group { display:grid; gap:2px; }
+.atui-chat-title-group strong { font-size:13px; }
+.atui-chat-title-group small,.atui-chat-mode { color:var(--atui-muted); font-size:10px; }
+.atui-messages { display:flex; flex:1; flex-direction:column; align-items:stretch; gap:18px; overflow:auto; padding:26px clamp(16px,5vw,64px); }
+.atui-date-divider { align-self:center; color:var(--atui-muted); font-size:10px; }
+.atui-message { display:flex; align-items:flex-start; gap:10px; max-width:min(720px,90%); }
+.atui-message.user { align-self:flex-end; }
+.atui-message-body { padding:13px 16px; border:1px solid var(--atui-border); border-radius:4px 16px 16px 16px; background:var(--atui-surface); }
+.atui-message.user .atui-message-body { border-radius:16px 4px 16px 16px; background:var(--atui-surface-raised); }
+.atui-message-avatar { width:32px; height:32px; border-radius:11px; }
+.atui-message-name { color:var(--atui-accent-strong); font-size:10px; }
+.atui-message-text { margin:7px 0; color:var(--atui-text); font-size:13px; line-height:1.8; }
+.atui-message-time { color:var(--atui-muted); font-size:9px; }
+.atui-composer { display:grid; grid-template-columns:1fr auto; gap:8px; padding:14px 22px 18px; border-top:1px solid var(--atui-border); }
+.atui-composer-hint { grid-column:1/-1; color:var(--atui-muted); font-size:9px; }
+.atui-composer-input { min-width:0; min-height:44px; padding:10px 13px; border:1px solid var(--atui-border); border-radius:var(--atui-radius-medium); color:var(--atui-muted); background:var(--atui-surface); }
+.atui-send-button { min-width:70px; border:1px solid var(--atui-border); border-radius:var(--atui-radius-medium); color:var(--atui-muted); background:var(--atui-surface-raised); }
+.atui-send-button:disabled,.atui-composer-input:disabled { opacity:.7; cursor:not-allowed; }
+.atui-profile-art {
+  display:grid; place-items:center; width:100px; height:120px; margin:20px auto 12px; border:1px solid var(--atui-border);
+  border-radius:48% 48% 18px 18px; color:var(--atui-accent-strong); background:radial-gradient(circle at 50% 35%,var(--atui-surface-raised),var(--atui-background)); font-size:36px;
 }
+.atui-profile-name { margin:8px 0 3px; font-size:14px; }
+.atui-profile-subtitle { margin:0; color:var(--atui-muted); font-size:10px; }
+.atui-info-divider { height:1px; margin:20px 0 12px; background:var(--atui-border); }
+.atui-info-row { padding:8px 2px; border-bottom:1px solid var(--atui-border); color:var(--atui-text); font-size:11px; text-align:left; }
+.atui-info-note { margin-top:18px; color:var(--atui-muted); font-size:9px; line-height:1.6; text-align:left; }
+.atui-mobile-nav { display:none; }
 
-.atui-description {
-  min-height: 36px;
-  margin: 10px 0 0;
-  line-height: 1.6;
+@media (max-width:900px) {
+  .atui-workspace { grid-template-columns:220px minmax(0,1fr); }
+  .atui-inspector { display:none; }
 }
-
-.atui-panel-footer {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--atui-border);
-  color: var(--atui-muted);
-  font-size: 10px;
-  letter-spacing: .04em;
-}
-
-@media (max-width: 520px) {
-  .atui-panel {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 60px);
-    width: calc(100vw - 20px);
-    padding: 16px;
+@media (max-width:620px) {
+  .atui-topbar { height:54px; flex-basis:54px; padding:0 12px; }
+  .atui-brand-name { font-size:10px; }
+  .atui-host-status { display:none; }
+  .atui-theme-select { max-width:116px; min-height:34px; font-size:11px; }
+  .atui-workspace { display:block; position:relative; overflow:hidden; }
+  .atui-sidebar,.atui-chat { position:absolute; inset:0; display:none; border:0; }
+  .atui-chat { padding-bottom:62px; }
+  .atui-root[data-mobile-view="chat"] .atui-chat,
+  .atui-root[data-mobile-view="characters"] .atui-sidebar { display:flex; }
+  .atui-root[data-mobile-view="details"] .atui-inspector {
+    position:absolute; inset:0; display:block; overflow:auto; border:0; padding:20px;
   }
-  .atui-launcher {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: max(10px, env(safe-area-inset-bottom));
+  .atui-mobile-nav {
+    position:absolute; z-index:2; right:0; bottom:0; left:0; display:grid; grid-template-columns:repeat(3,1fr);
+    min-height:62px; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid var(--atui-border);
+    background:var(--atui-surface);
   }
+  .atui-mobile-tab { display:grid; place-content:center; gap:1px; border:0; color:var(--atui-muted); background:transparent; }
+  .atui-mobile-tab.is-active { color:var(--atui-accent-strong); }
+  .atui-mobile-icon { font-size:17px; }
+  .atui-mobile-tab small { font-size:9px; }
+  .atui-messages { padding:18px 12px; }
+  .atui-message { max-width:96%; }
+  .atui-composer { padding:10px 10px 12px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .atui-root *, .atui-root *::before, .atui-root *::after {
-    animation-duration: .01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
+@media (prefers-reduced-motion:reduce) {
+  .atui-root *,.atui-root *::before,.atui-root *::after {
+    animation-duration:.01ms!important; animation-iteration-count:1!important;
+    transition-duration:.01ms!important; scroll-behavior:auto!important;
   }
 }
