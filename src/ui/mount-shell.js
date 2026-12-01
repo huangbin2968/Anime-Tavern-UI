@@ -102,7 +102,8 @@ export function mountShell({
   const titleGroup = el("span", "atui-chat-title-group");
   const chatTitle = el("strong", "", "尚未选择角色");
   const chatSubtitle = el("small", "", "等待酒馆数据");
-  titleGroup.append(chatTitle, chatSubtitle);
+  const generationStatus = el("span", "atui-generation-status", "就绪");
+  titleGroup.append(chatTitle, chatSubtitle, generationStatus);
   chatIdentity.append(chatAvatar, titleGroup);
   const modeToggle = el("button", "atui-chat-mode", "切换视觉小说模式");
   modeToggle.type = "button";
@@ -278,6 +279,8 @@ export function mountShell({
     groupNotice.hidden = !snapshot.isGroup;
     chat.classList.toggle("is-group-chat", Boolean(snapshot.isGroup));
     chatSubtitle.textContent = snapshot.isGroup ? "群组聊天" : (snapshot.activeDescription || "当前角色");
+    generationStatus.textContent = snapshot.isGenerating ? "正在生成…" : "就绪";
+    generationStatus.classList.toggle("is-generating", Boolean(snapshot.isGenerating));
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
     const activeAvatar = snapshot.activeCharacter?.avatar;
     if (activeAvatar && (activeAvatar.startsWith("/") || activeAvatar.startsWith("http://") || activeAvatar.startsWith("https://"))) {
