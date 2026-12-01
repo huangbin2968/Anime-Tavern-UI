@@ -202,3 +202,10 @@
 .atui-message-meta { display:flex; align-items:center; gap:8px; margin-top:5px; color:var(--atui-muted); font-size:11px; }
 .atui-message-edited,.atui-message-swipe { opacity:.8; }
 .atui-chat.is-group-chat .atui-message-name { color:var(--atui-accent-strong); }
+
+
+.atui-generation-status { display:inline-flex; align-items:center; width:max-content; margin-top:4px; padding:2px 7px; border-radius:999px; color:var(--atui-muted); background:var(--atui-surface-raised); font-size:10px; }
+.atui-generation-status.is-generating { color:var(--atui-accent-strong); }
+.atui-generation-status.is-generating::before { content:""; width:6px; height:6px; margin-right:5px; border-radius:50%; background:currentColor; animation:atui-pulse 1s ease-in-out infinite alternate; }
+@keyframes atui-pulse { from { opacity:.35; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .atui-generation-status.is-generating::before { animation:none; } }
