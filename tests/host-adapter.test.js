@@ -28,3 +28,47 @@ test("falls back to SillyTavern frontend context", async () => {
 test("fails closed for an unknown host", async () => {
   await assert.rejects(() => detectHost({}), /Unsupported host/);
 });
+
+import { readHostSnapshot, subscribeHostEvents } from "../src/host/host-adapter.js";
+
+test("normalizes current characters and chat messages without mutating source data", () => {
+  const sourceMessage = { name: "伊莉雅", mes: "你好", is_user: false, is_system: false };
+  const context = {
+    characters: [{ name: "伊莉雅", description: "月神殿", avatar: "avatar.png" }],
+    characterId: 0,
+    groupId: null,
+    chat: [sourceMessage],
+    name1: "玩家",
+    name2: "伊莉雅",
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context });
+  assert.equal(snapshot.characters[0].name, "伊莉雅");
+  assert.equal(snapshot.activeName, "伊莉雅");
+  assert.equal(snapshot.messages[0].text, "你好");
+  assert.equal(snapshot.messages[0].isAssistant, true);
+  assert.equal(sourceMessage.mes, "你好");
+});
+
+test("subscribes to available host events and removes listeners on dispose", () => {
+  const listeners = new Map();
+  const source = {
+    on(name, handler) {
+      const list = listeners.get(name) ?? [];
+      list.push(handler);
+      listeners.set(name, list);
+    },
+    removeListener(name, handler) {
+      listeners.set(name, (listeners.get(name) ?? []).filter((item) => item !== handler));
+    },
+  };
+  const context = {
+    eventSource: source,
+    event_types: { CHAT_CHANGED: "chat_changed", MESSAGE_RECEIVED: "message_received" },
+  };
+  let updates = 0;
+  const dispose = subscribeHostEvents({ context }, () => { updates += 1; });
+  for (const handlers of listeners.values()) handlers[0]?.();
+  assert.equal(updates, 2);
+  dispose();
+  assert.equal([...listeners.values()].flat().length, 0);
+});
