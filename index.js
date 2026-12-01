@@ -10,7 +10,7 @@ export async function onActivate() {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
     const settings = await store.load();
-    const getSnapshot = () => readHostSnapshot(host);
+    const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
 
     mounted = mountShell({
       host,
@@ -18,6 +18,12 @@ export async function onActivate() {
       initialSnapshot: getSnapshot(),
       onSelectCharacter: (characterId) => openNativeCharacter(host, characterId),
       subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
+      onPermissionsChange: async (nextPermissions) => {
+        const permissions = { ...settings.permissions, ...nextPermissions };
+        await store.save({ ...settings, permissions });
+        settings.permissions = permissions;
+        mounted?.update(getSnapshot());
+      },
       onThemeChange: async (activeTheme) => {
         settings.activeTheme = activeTheme;
         await store.save(settings);
