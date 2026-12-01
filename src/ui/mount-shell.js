@@ -96,7 +96,9 @@ export function mountShell({ host, settings, onThemeChange }) {
   );
   const titleGroup = chatIdentity.lastChild;
   titleGroup.append(makeElement("strong", "", "伊莉雅·月影"), makeElement("small", "", "月神殿 · 祭司助理"));
-  chatHeader.append(chatIdentity, makeElement("span", "atui-chat-mode", "气泡模式预览"));
+  const modeToggle = makeElement("button", "atui-chat-mode", "切换视觉小说模式");
+  modeToggle.type = "button";
+  chatHeader.append(chatIdentity, modeToggle);
 
   const messages = makeElement("div", "atui-messages");
   const date = makeElement("div", "atui-date-divider", "今日 · 示例对话");
@@ -119,6 +121,19 @@ export function mountShell({ host, settings, onThemeChange }) {
   );
   messages.append(date, assistantMessage, userMessage);
 
+  const novelStage = makeElement("section", "atui-novel-stage");
+  novelStage.hidden = true;
+  novelStage.append(
+    makeElement("div", "atui-novel-scene-label", "SCENE 01 · MOONLIT GARDEN"),
+    makeElement("div", "atui-novel-character", "月"),
+    makeElement("div", "atui-novel-dialogue"),
+  );
+  const novelDialogue = novelStage.lastChild;
+  novelDialogue.append(
+    makeElement("strong", "atui-novel-name", "伊莉雅·月影"),
+    makeElement("p", "", "夜色正好。能和你一起在月光下散步，我很开心。"),
+  );
+
   const composer = makeElement("div", "atui-composer");
   const composerHint = makeElement("span", "atui-composer-hint", "聊天输入区将在宿主适配阶段接入");
   const composerInput = makeElement("input", "atui-composer-input");
@@ -129,7 +144,7 @@ export function mountShell({ host, settings, onThemeChange }) {
   send.type = "button";
   send.disabled = true;
   composer.append(composerHint, composerInput, send);
-  chat.append(chatHeader, messages, composer);
+  chat.append(chatHeader, messages, novelStage, composer);
 
   const inspector = makeElement("aside", "atui-inspector");
   inspector.append(
@@ -176,6 +191,16 @@ export function mountShell({ host, settings, onThemeChange }) {
   launcher.addEventListener("click", () => setOpen(true));
   close.addEventListener("click", () => setOpen(false));
 
+  let chatMode = "bubble";
+  modeToggle.addEventListener("click", () => {
+    chatMode = chatMode === "bubble" ? "novel" : "bubble";
+    const isNovel = chatMode === "novel";
+    messages.hidden = isNovel;
+    novelStage.hidden = !isNovel;
+    modeToggle.textContent = isNovel ? "切换气泡模式" : "切换视觉小说模式";
+    chatHeader.querySelector(".atui-chat-mode")?.setAttribute("aria-pressed", String(isNovel));
+  });
+
   themeSelect.addEventListener("change", () => {
     const theme = applyTheme(themeSelect.value, root);
     onThemeChange?.(theme.id);
@@ -204,6 +229,16 @@ export function mountShell({ host, settings, onThemeChange }) {
       for (const other of characterList.querySelectorAll("[data-character-id]")) {
         other.classList.toggle("is-active", other === item);
       }
+      const character = SAMPLE_CHARACTERS.find((entry) => entry.id === item.dataset.characterId);
+      if (!character) return;
+      chatIdentity.querySelector(".atui-chat-avatar").textContent = character.initials;
+      titleGroup.querySelector("strong").textContent = character.name;
+      titleGroup.querySelector("small").textContent = character.detail;
+      inspector.querySelector(".atui-profile-art").textContent = character.initials;
+      inspector.querySelector(".atui-profile-name").textContent = character.name;
+      inspector.querySelector(".atui-profile-subtitle").textContent = character.detail;
+      novelStage.querySelector(".atui-novel-character").textContent = character.initials;
+      novelDialogue.querySelector(".atui-novel-name").textContent = character.name;
     });
   }
 
