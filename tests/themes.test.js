@@ -37,4 +37,5 @@ test("theme lookup falls back safely and selector data exposes all themes", () =
   assert.equal(options.length, 6);
   assert.deepEqual(options.map(({ id }) => id), THEMES.map(({ id }) => id));
   assert.ok(options.every((theme) => theme.name && theme.description));
+  assert.ok(options.every((theme) => theme.colors?.background && theme.colors?.accent));
 });
