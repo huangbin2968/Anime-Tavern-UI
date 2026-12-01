@@ -88,7 +88,7 @@ export function readHostSnapshot(host, {
   const activeCharacter = !isGroup && activeCharacterId !== null
     ? characters[activeCharacterId] ?? null
     : null;
-  const group = isGroup && Array.isArray(context.groups)
+  const group = allowCharacters && isGroup && Array.isArray(context.groups)
     ? context.groups.find((entry) => String(entry?.id) === String(groupId))
     : null;
 
