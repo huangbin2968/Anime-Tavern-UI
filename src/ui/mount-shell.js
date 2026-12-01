@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 
 export function mountShell({
   host, settings, onThemeChange, onPermissionsChange, initialSnapshot,
-  onSelectCharacter, subscribe,
+  onSelectCharacter, onSendMessage, onStopGeneration, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
 
@@ -125,15 +125,28 @@ export function mountShell({
   novelDialogue.append(novelName, novelText);
 
   const composer = el("div", "atui-composer");
-  composer.append(el("span", "atui-composer-hint", "发送操作仍由酒馆原生聊天栏处理"));
+  composer.append(el("span", "atui-composer-hint", "通过酒馆原生发送控件提交"));
   const composerInput = el("input", "atui-composer-input");
   composerInput.type = "text";
-  composerInput.placeholder = "请使用酒馆原生输入框发送消息";
-  composerInput.disabled = true;
+  composerInput.placeholder = "输入消息…";
+  composerInput.disabled = typeof onSendMessage !== "function";
   const send = el("button", "atui-send-button", "发送");
   send.type = "button";
-  send.disabled = true;
-  composer.append(composerInput, send);
+  send.disabled = typeof onSendMessage !== "function";
+  const stop = el("button", "atui-stop-button", "停止");
+  stop.type = "button";
+  stop.hidden = true;
+  stop.addEventListener("click", () => onStopGeneration?.());
+  composer.append(composerInput, send, stop);
+  const submitMessage = () => {
+    if (composerInput.disabled || !composerInput.value.trim()) return;
+    const sent = onSendMessage?.(composerInput.value);
+    if (sent) composerInput.value = "";
+  };
+  send.addEventListener("click", submitMessage);
+  composerInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submitMessage(); }
+  });
   chat.append(chatHeader, groupNotice, messages, novelStage, composer);
 
   const inspector = el("aside", "atui-inspector");
@@ -281,6 +294,8 @@ export function mountShell({
     chatSubtitle.textContent = snapshot.isGroup ? "群组聊天" : (snapshot.activeDescription || "当前角色");
     generationStatus.textContent = snapshot.isGenerating ? "正在生成…" : "就绪";
     generationStatus.classList.toggle("is-generating", Boolean(snapshot.isGenerating));
+    stop.hidden = !snapshot.isGenerating;
+    send.disabled = composerInput.disabled || Boolean(snapshot.isGenerating);
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
     const activeAvatar = snapshot.activeCharacter?.avatar;
     if (activeAvatar && (activeAvatar.startsWith("/") || activeAvatar.startsWith("http://") || activeAvatar.startsWith("https://"))) {
