@@ -7,20 +7,23 @@
 - [x] Add host feature detection and isolated settings persistence.
 - [x] Add unit tests for configuration, host detection, and settings storage.
 - [x] Register six V1.0 launch theme presets.
-- [x] Add responsive theme selector shell and scoped visual tokens.
-- [ ] Verify extension lifecycle against the user's exact TauriTavern build.
-- [ ] Confirm host storage API behavior in an installed runtime.
+- [x] Add responsive shell and scoped visual tokens.
+- [x] Verify official TauriTavern and SillyTavern frontend extension contracts from upstream source.
+- [x] Add separate opt-in permissions for character metadata and chat text.
+- [ ] Verify extension activation and storage in the user's exact TauriTavern build.
 
 ## V1.0 — Core UI release
 
 - [x] Six launch theme definitions and runtime selector foundation.
-- [ ] Theme engine validation, inheritance integration, and import/export.
-- [ ] Desktop three-column application shell.
-- [ ] Mobile-first navigation and panel behavior.
-- [ ] Traditional bubble and visual-novel presentation modes.
-- [ ] Character list and basic per-character appearance overrides.
+- [x] Desktop three-column UI preview shell.
+- [x] Mobile navigation and responsive panel layout.
+- [x] Bubble and visual-novel presentation preview.
+- [x] Opt-in live character list and current chat text adapter.
+- [ ] Native host chat controls and full visual message rendering.
+- [ ] Theme inheritance validation and import/export.
+- [ ] Character-specific appearance overrides.
 - [ ] Settings center, diagnostics, backup and restore.
-- [ ] Full host-native action preservation and compatibility regression tests.
+- [ ] Real TauriTavern desktop/mobile regression tests.
 
 ## V1.1 — Full customization
 
