@@ -226,3 +226,13 @@
   .atui-composer-input { min-height:42px; padding:9px 11px; font-size:16px; }
   .atui-send-button,.atui-stop-button { min-width:54px; padding-inline:10px; }
 }
+
+
+.atui-theme-picker { display:grid; grid-template-columns:minmax(120px,1fr); gap:4px; min-width:148px; }
+.atui-theme-preview { display:flex; align-items:center; gap:4px; }
+.atui-theme-swatch { width:18px; height:8px; border:1px solid var(--atui-border); border-radius:99px; }
+.atui-theme-description { max-width:180px; overflow:hidden; color:var(--atui-muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width:640px) {
+  .atui-theme-picker { min-width:100px; }
+  .atui-theme-description { max-width:112px; }
+}
