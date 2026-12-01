@@ -9,6 +9,7 @@
   "auto_update": true,
   "hooks": {
     "activate": "onActivate",
+    "enable": "onActivate",
     "disable": "onDisable"
   }
 }
