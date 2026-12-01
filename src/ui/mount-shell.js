@@ -126,10 +126,12 @@ export function mountShell({
 
   const composer = el("div", "atui-composer");
   composer.append(el("span", "atui-composer-hint", "通过酒馆原生发送控件提交"));
-  const composerInput = el("input", "atui-composer-input");
-  composerInput.type = "text";
+  const composerInput = el("textarea", "atui-composer-input");
+  composerInput.rows = 1;
+  composerInput.setAttribute("aria-label", "输入聊天消息");
   composerInput.placeholder = "输入消息…";
-  composerInput.disabled = !nativeChatAvailable || typeof onSendMessage !== "function";
+  const canUseNativeChat = () => (typeof nativeChatAvailable === "function" ? nativeChatAvailable() : nativeChatAvailable) && typeof onSendMessage === "function";
+  composerInput.disabled = !canUseNativeChat();
   const send = el("button", "atui-send-button", "发送");
   send.type = "button";
   send.disabled = composerInput.disabled;
@@ -144,8 +146,15 @@ export function mountShell({
     if (sent) composerInput.value = "";
   };
   send.addEventListener("click", submitMessage);
+  composerInput.addEventListener("input", () => {
+    composerInput.style.height = "auto";
+    composerInput.style.height = `${Math.min(composerInput.scrollHeight, 144)}px`;
+    const available = canUseNativeChat();
+    composerInput.disabled = !available;
+    send.disabled = !available;
+  });
   composerInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); submitMessage(); }
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submitMessage(); }
   });
   chat.append(chatHeader, groupNotice, messages, novelStage, composer);
 
@@ -295,6 +304,7 @@ export function mountShell({
     generationStatus.textContent = snapshot.isGenerating ? "正在生成…" : "就绪";
     generationStatus.classList.toggle("is-generating", Boolean(snapshot.isGenerating));
     stop.hidden = !snapshot.isGenerating;
+    composerInput.disabled = !canUseNativeChat();
     send.disabled = composerInput.disabled || Boolean(snapshot.isGenerating);
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
     const activeAvatar = snapshot.activeCharacter?.avatar;
