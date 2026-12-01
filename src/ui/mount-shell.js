@@ -22,7 +22,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, initialSnapshot,
+  host, settings, onThemeChange, onPermissionsChange, initialSnapshot,
   onSelectCharacter, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -112,8 +112,21 @@ export function mountShell({
   const profileName = el("h3", "atui-profile-name", "未选择角色");
   const profileSubtitle = el("p", "atui-profile-subtitle", "角色资料会随当前聊天更新");
   const infoDivider = el("div", "atui-info-divider");
-  const infoNote = el("div", "atui-info-note", "界面只读取酒馆当前公开上下文，不修改角色卡或聊天数据。");
-  inspector.append(infoTitle, profileArt, profileName, profileSubtitle, infoDivider, infoNote);
+  const infoNote = el("div", "atui-info-note", "只在你明确授权后读取对应数据，不修改角色卡或聊天记录。");
+  const accessPanel = el("div", "atui-access-panel");
+  const accessHeading = el("div", "atui-section-heading", "数据权限");
+  const characterAccess = el("input");
+  characterAccess.type = "checkbox";
+  characterAccess.checked = settings.permissions?.characterData === true;
+  const characterAccessLabel = el("label", "atui-permission-row");
+  characterAccessLabel.append(characterAccess, el("span", "", "允许读取角色资料"));
+  const chatAccess = el("input");
+  chatAccess.type = "checkbox";
+  chatAccess.checked = settings.permissions?.chatContent === true;
+  const chatAccessLabel = el("label", "atui-permission-row");
+  chatAccessLabel.append(chatAccess, el("span", "", "允许读取聊天正文"));
+  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel);
+  inspector.append(infoTitle, profileArt, profileName, profileSubtitle, infoDivider, infoNote, accessPanel);
 
   const mobileNav = el("nav", "atui-mobile-nav");
   for (const [id, label, icon] of [
@@ -136,6 +149,7 @@ export function mountShell({
     activeDescription: "", userName: "你", isGroup: false, messageCount: 0,
   };
   let chatMode = "bubble";
+  let permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
   let selectedCharacterId = snapshot.activeCharacterId ?? null;
 
   function renderCharacters() {
@@ -144,8 +158,10 @@ export function mountShell({
     const visible = (snapshot.characters ?? []).filter((character) =>
       `${character.name} ${character.description}`.toLocaleLowerCase().includes(query));
     if (!visible.length) {
-      characterList.append(el("p", "atui-empty-state",
-        snapshot.characters?.length ? "没有匹配的角色" : "当前酒馆没有可显示的角色"));
+      const message = !permissions.characterData
+        ? "尚未授权读取角色资料。可在右侧「数据权限」中开启。"
+        : (snapshot.characters?.length ? "没有匹配的角色" : "当前酒馆没有可显示的角色");
+      characterList.append(el("p", "atui-empty-state", message));
     }
     for (const character of visible) {
       const active = character.id === selectedCharacterId;
@@ -172,7 +188,9 @@ export function mountShell({
     messages.append(el("div", "atui-date-divider",
       `当前聊天 · ${snapshot.messageCount ?? snapshot.messages?.length ?? 0} 条消息`));
     const list = snapshot.messages ?? [];
-    if (!list.length) {
+    if (!permissions.chatContent) {
+      messages.append(el("p", "atui-empty-state", "尚未授权读取聊天正文。可在右侧「数据权限」中单独开启。"));
+    } else if (!list.length) {
       messages.append(el("p", "atui-empty-state", "当前聊天还没有消息"));
     }
     for (const message of list) {
@@ -199,6 +217,9 @@ export function mountShell({
 
   function renderSnapshot(nextSnapshot) {
     snapshot = nextSnapshot ?? snapshot;
+    permissions = { ...permissions, ...(snapshot.permissions ?? {}) };
+    characterAccess.checked = permissions.characterData;
+    chatAccess.checked = permissions.chatContent;
     if (snapshot.activeCharacterId !== undefined && snapshot.activeCharacterId !== null) {
       selectedCharacterId = snapshot.activeCharacterId;
     }
@@ -241,6 +262,12 @@ export function mountShell({
     modeToggle.setAttribute("aria-pressed", String(isNovel));
   });
   search.addEventListener("input", renderCharacters);
+  characterAccess.addEventListener("change", () => {
+    onPermissionsChange?.({ ...permissions, characterData: characterAccess.checked });
+  });
+  chatAccess.addEventListener("change", () => {
+    onPermissionsChange?.({ ...permissions, chatContent: chatAccess.checked });
+  });
   for (const button of mobileNav.querySelectorAll("[data-target]")) {
     button.addEventListener("click", () => {
       root.dataset.mobileView = button.dataset.target;
