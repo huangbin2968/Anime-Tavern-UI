@@ -18,7 +18,7 @@ export async function onActivate() {
       settings,
       initialSnapshot: getSnapshot(),
       onSelectCharacter: (characterId) => openNativeCharacter(host, characterId),
-      nativeChatAvailable: Boolean(findNativeChatControls()),
+      nativeChatAvailable: () => Boolean(findNativeChatControls()),
       onSendMessage: (text) => sendThroughNativeControls(text, findNativeChatControls()),
       onStopGeneration: () => stopThroughNativeControls(findNativeChatControls()),
       subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
