@@ -251,7 +251,7 @@ export function mountShell({
   }
 
   const unsubscribe = typeof subscribe === "function"
-    ? subscribe(() => renderSnapshot(subscribe.getSnapshot?.()))
+    ? subscribe((nextSnapshot) => renderSnapshot(nextSnapshot))
     : null;
 
   return {
