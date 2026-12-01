@@ -1,22 +1,32 @@
 # Host Integration Notes
 
-## TauriTavern
+## Confirmed host contracts
 
-The current TauriTavern host contract exposes its public API under `window.__TAURITAVERN__.api`. Wait for `window.__TAURITAVERN__.ready` (or the documented main-ready promise fallback) before using it.
+TauriTavern exposes its public frontend API at `window.__TAURITAVERN__.api`. Extensions wait for `window.__TAURITAVERN__.ready` (or `window.__TAURITAVERN_MAIN_READY__`) before using it. The TauriTavern extension guide documents the standard SillyTavern frontend extension directory and module-resource loading contract.
 
-The extension uses the host-owned extension store at `api.extension.store` for persistent JSON settings when available. This keeps Anime Tavern UI data separate from chat content and character-card data.
+TauriTavern's extension store is global to this extension, not bound to a chat. Anime Tavern UI stores only its own settings there. The SillyTavern fallback stores the same settings under its unique `extensionSettings["anime-tavern-ui"]` namespace.
 
-The layout API is feature-detected. The initial shell relies on normal viewport CSS and safe-area environment variables; it does not apply duplicate keyboard or inset compensation.
+Both hosts expose the SillyTavern-compatible `SillyTavern.getContext()` frontend context. The adapter uses its character/chat fields only after the corresponding local permission is explicitly enabled.
 
-## SillyTavern compatibility fallback
+## Data access permissions
 
-The extension manifest follows the frontend extension format. If the TauriTavern host API is absent, the adapter falls back to `SillyTavern.getContext()` and stores only the extension's own settings under a unique `extensionSettings` key.
+Both permissions default to **off**:
 
-No server-side plugin is required.
+- `characterData`: allows reading the loaded character list and the active character's display fields.
+- `chatContent`: allows reading the current chat's visible message data for the alternate UI preview.
 
-## Boundaries
+The permissions are independent. Granting one does not grant the other. Revoking either permission immediately refreshes the UI without that data. The extension does not write to character cards, chat messages, world-info, prompts, or generation state.
 
-- The initial release does not read or write chat messages, character-card source data, or world-info.
-- The extension does not intercept generation.
-- Host APIs are feature-detected; undocumented DOM selectors are not used for core behavior.
-- A missing or unsupported host causes initialization to fail closed without changing the host UI.
+## Native behavior and layout
+
+- Character selection is delegated to the host's native `openCharacterChat()` function.
+- Chat send/stop/regenerate/edit/delete remain owned by the host's native chat controls; the preview composer is deliberately disabled.
+- Message text is inserted with `textContent`, never interpreted as extension-provided HTML.
+- TauriTavern layout support is feature-detected. The initial shell uses the host content viewport and safe-area CSS without duplicate keyboard or inset compensation.
+- The UI does not take ownership of the host's `#chat` projection or register a ChatSurface participant.
+
+## Lifecycle and compatibility
+
+Third-party extension JavaScript is loaded as an ES module from the manifest's `js` entry. The module performs its own guarded activation; arbitrary `activate` / `disable` manifest hook names are not assumed to be called by the standard SillyTavern loader.
+
+The implementation is feature-detected and has not yet been installed in the user's exact TauriTavern build. Compatibility remains provisional until that runtime test is completed.
