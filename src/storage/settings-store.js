@@ -1,0 +1,70 @@
+const NAMESPACE = "anime-tavern-ui";
+const SETTINGS_KEY = "settings";
+
+export const DEFAULT_SETTINGS = Object.freeze({
+  schemaVersion: 1,
+  enabled: true,
+  activeTheme: "black-gold",
+  ui: {
+    launcherVisible: true,
+    panelOpen: false,
+  },
+});
+
+function cloneDefaults() {
+  return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+}
+
+export function createSettingsStore(host) {
+  let memorySettings = cloneDefaults();
+
+  return {
+    async load() {
+      if (host.kind === "tauritavern" && host.api.extension?.store) {
+        const store = host.api.extension.store;
+        if (typeof store.tryGetJson === "function") {
+          const result = await store.tryGetJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
+          memorySettings = result?.found ? { ...cloneDefaults(), ...result.value } : cloneDefaults();
+        } else {
+          try {
+            const value = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
+            memorySettings = value ? { ...cloneDefaults(), ...value } : cloneDefaults();
+          } catch {
+            memorySettings = cloneDefaults();
+          }
+        }
+        return structuredClone(memorySettings);
+      }
+
+      if (host.kind === "sillytavern") {
+        const context = host.context;
+        context.extensionSettings ??= {};
+        context.extensionSettings[NAMESPACE] ??= cloneDefaults();
+        memorySettings = { ...cloneDefaults(), ...context.extensionSettings[NAMESPACE] };
+        return structuredClone(memorySettings);
+      }
+
+      return structuredClone(memorySettings);
+    },
+
+    async save(nextSettings) {
+      memorySettings = { ...cloneDefaults(), ...nextSettings };
+
+      if (host.kind === "tauritavern" && host.api.extension?.store) {
+        await host.api.extension.store.setJson({
+          namespace: NAMESPACE,
+          key: SETTINGS_KEY,
+          value: memorySettings,
+        });
+        return;
+      }
+
+      if (host.kind === "sillytavern") {
+        const context = host.context;
+        context.extensionSettings ??= {};
+        context.extensionSettings[NAMESPACE] = memorySettings;
+        context.saveSettingsDebounced?.();
+      }
+    },
+  };
+}
