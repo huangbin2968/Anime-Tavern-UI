@@ -138,6 +138,7 @@ export function readHostSnapshot(host, {
     groupId: isGroup ? String(groupId) : null,
     userName: allowChat ? toText(context.name1) || "你" : "你",
     messageCount: allowChat ? sourceMessages.length : 0,
+    isGenerating: Boolean(context.isGenerating ?? context.is_generation ?? false),
     permissions: { characterData: allowCharacters, chatContent: allowChat },
   };
 }
@@ -147,6 +148,7 @@ const REFRESH_EVENTS = [
   "MESSAGE_SWIPED", "CHAT_CHANGED", "CHAT_CREATED", "CHARACTER_EDITED",
   "CHARACTER_DELETED", "CHARACTER_DUPLICATED", "CHARACTER_RENAMED",
   "GROUP_UPDATED", "GROUP_CHAT_CREATED", "GROUP_CHAT_DELETED",
+  "GENERATION_STARTED", "GENERATION_ENDED", "GENERATION_STOPPED",
 ];
 
 export function subscribeHostEvents(host, listener) {
