@@ -197,6 +197,14 @@ export function mountShell({
       item.dataset.characterId = String(character.id);
       const initials = [...character.name].slice(0, 1).join("") || "✦";
       const avatar = el("span", "atui-avatar", initials);
+      if (character.avatar && (character.avatar.startsWith("/") || character.avatar.startsWith("http://") || character.avatar.startsWith("https://"))) {
+        const image = el("img", "atui-avatar-image");
+        image.src = character.avatar;
+        image.alt = "";
+        image.loading = "lazy";
+        image.addEventListener("error", () => image.remove(), { once: true });
+        avatar.replaceChildren(image);
+      }
       const meta = el("span", "atui-character-meta");
       meta.append(el("strong", "", character.name), el("small", "", character.description || "角色卡"));
       item.append(avatar, meta);
@@ -263,7 +271,17 @@ export function mountShell({
     chatTitle.textContent = snapshot.activeName || "尚未选择角色";
     chatSubtitle.textContent = snapshot.isGroup ? "群组聊天" : (snapshot.activeDescription || "当前角色");
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
-    profileArt.textContent = chatAvatar.textContent;
+    const activeAvatar = snapshot.activeCharacter?.avatar;
+    if (activeAvatar && (activeAvatar.startsWith("/") || activeAvatar.startsWith("http://") || activeAvatar.startsWith("https://"))) {
+      const avatarImage = el("img", "atui-avatar-image");
+      avatarImage.src = activeAvatar;
+      avatarImage.alt = "";
+      avatarImage.addEventListener("error", () => avatarImage.remove(), { once: true });
+      chatAvatar.replaceChildren(avatarImage);
+      profileArt.replaceChildren(avatarImage.cloneNode());
+    } else {
+      profileArt.textContent = chatAvatar.textContent;
+    }
     profileName.textContent = snapshot.activeName || "未选择角色";
     profileSubtitle.textContent = snapshot.activeDescription || (snapshot.isGroup ? "群组聊天" : "当前角色");
     infoNote.textContent = snapshot.isGroup
