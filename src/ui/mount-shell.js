@@ -206,6 +206,14 @@ export function mountShell({
         el("div", "atui-message-text"),
       );
       body.lastChild.append(renderMarkdown(message.text));
+      for (const imageUrl of message.images ?? []) {
+        const image = el("img", "atui-message-image");
+        image.loading = "lazy";
+        image.alt = "聊天图片";
+        image.src = imageUrl;
+        image.addEventListener("error", () => image.remove(), { once: true });
+        body.append(image);
+      }
       if (message.sendDate) body.append(el("time", "atui-message-time", message.sendDate));
       article.append(body);
       messages.append(article);
