@@ -1,6 +1,7 @@
 import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents } from "./src/host/host-adapter.js";
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { mountShell } from "./src/ui/mount-shell.js";
+import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
 
 let mounted = null;
 
@@ -17,6 +18,8 @@ export async function onActivate() {
       settings,
       initialSnapshot: getSnapshot(),
       onSelectCharacter: (characterId) => openNativeCharacter(host, characterId),
+      onSendMessage: (text) => sendThroughNativeControls(text, findNativeChatControls()),
+      onStopGeneration: () => stopThroughNativeControls(findNativeChatControls()),
       subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
       onPermissionsChange: async (nextPermissions) => {
         const permissions = { ...settings.permissions, ...nextPermissions };
