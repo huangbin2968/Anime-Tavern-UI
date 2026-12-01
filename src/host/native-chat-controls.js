@@ -18,8 +18,9 @@ export function sendThroughNativeControls(text, controls = findNativeChatControl
   if (controls.input.disabled || controls.send.disabled) return false;
   controls.input.focus?.();
   controls.input.value = message;
-  controls.input.dispatchEvent(new Event("input", { bubbles: true }));
-  controls.input.dispatchEvent(new Event("change", { bubbles: true }));
+  const EventCtor = controls.input.ownerDocument?.defaultView?.Event ?? globalThis.Event;
+  controls.input.dispatchEvent(new EventCtor("input", { bubbles: true }));
+  controls.input.dispatchEvent(new EventCtor("change", { bubbles: true }));
   controls.send.click();
   return true;
 }
