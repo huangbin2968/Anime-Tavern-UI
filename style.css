@@ -187,3 +187,11 @@
 .atui-message-text ul { margin:6px 0; padding-left:20px; }
 .atui-message-text blockquote { margin:6px 0; padding-left:10px; border-left:2px solid var(--atui-accent); color:var(--atui-muted); }
 .atui-message-text code { padding:1px 4px; border-radius:4px; background:var(--atui-surface-raised); }
+
+
+.atui-avatar-image { width:100%; height:100%; display:block; border-radius:inherit; object-fit:cover; }
+.atui-lightbox { position:fixed; inset:0; z-index:100000; display:grid; place-items:center; padding:24px; background:rgba(5,5,10,.88); backdrop-filter:blur(10px); }
+.atui-lightbox[hidden] { display:none; }
+.atui-lightbox-image { max-width:min(96vw,1400px); max-height:88vh; object-fit:contain; cursor:zoom-out; }
+.atui-lightbox-close { position:absolute; top:18px; right:22px; width:42px; height:42px; border:1px solid var(--atui-border); border-radius:50%; color:var(--atui-text); background:var(--atui-surface); font-size:28px; cursor:pointer; }
+.atui-message-image,.atui-novel-image { cursor:zoom-in; }
