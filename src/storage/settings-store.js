@@ -9,10 +9,25 @@ export const DEFAULT_SETTINGS = Object.freeze({
     launcherVisible: true,
     panelOpen: false,
   },
+  permissions: {
+    characterData: false,
+    chatContent: false,
+  },
 });
 
 function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+}
+
+function normalizeSettings(value = {}) {
+  const defaults = cloneDefaults();
+  const source = value && typeof value === "object" ? value : {};
+  return {
+    ...defaults,
+    ...source,
+    ui: { ...defaults.ui, ...(source.ui ?? {}) },
+    permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
+  };
 }
 
 export function createSettingsStore(host) {
@@ -24,11 +39,11 @@ export function createSettingsStore(host) {
         const store = host.api.extension.store;
         if (typeof store.tryGetJson === "function") {
           const result = await store.tryGetJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
-          memorySettings = result?.found ? { ...cloneDefaults(), ...result.value } : cloneDefaults();
+          memorySettings = normalizeSettings(result?.found ? result.value : {});
         } else {
           try {
             const value = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
-            memorySettings = value ? { ...cloneDefaults(), ...value } : cloneDefaults();
+            memorySettings = normalizeSettings(value);
           } catch {
             memorySettings = cloneDefaults();
           }
@@ -40,7 +55,7 @@ export function createSettingsStore(host) {
         const context = host.context;
         context.extensionSettings ??= {};
         context.extensionSettings[NAMESPACE] ??= cloneDefaults();
-        memorySettings = { ...cloneDefaults(), ...context.extensionSettings[NAMESPACE] };
+        memorySettings = normalizeSettings(context.extensionSettings[NAMESPACE]);
         return structuredClone(memorySettings);
       }
 
@@ -48,7 +63,7 @@ export function createSettingsStore(host) {
     },
 
     async save(nextSettings) {
-      memorySettings = { ...cloneDefaults(), ...nextSettings };
+      memorySettings = normalizeSettings(nextSettings);
 
       if (host.kind === "tauritavern" && host.api.extension?.store) {
         await host.api.extension.store.setJson({
