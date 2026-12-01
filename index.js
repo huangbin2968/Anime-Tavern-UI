@@ -1,4 +1,4 @@
-import { detectHost } from "./src/host/host-adapter.js";
+import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents } from "./src/host/host-adapter.js";
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { mountShell } from "./src/ui/mount-shell.js";
 
@@ -6,23 +6,28 @@ let mounted = null;
 
 export async function onActivate() {
   if (mounted) return;
-
   try {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
     const settings = await store.load();
+    const getSnapshot = () => readHostSnapshot(host);
 
     mounted = mountShell({
       host,
       settings,
+      initialSnapshot: getSnapshot(),
+      onSelectCharacter: (characterId) => openNativeCharacter(host, characterId),
+      subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
       onThemeChange: async (activeTheme) => {
-        await store.save({ ...settings, activeTheme });
+        settings.activeTheme = activeTheme;
+        await store.save(settings);
       },
     });
 
     console.info("[Anime Tavern UI] initialized", {
       host: host.kind,
       capabilities: host.capabilities,
+      liveCharacterCount: getSnapshot().characters.length,
     });
   } catch (error) {
     console.error("[Anime Tavern UI] initialization failed; host UI was left untouched.", error);
@@ -33,3 +38,7 @@ export function onDisable() {
   mounted?.dispose();
   mounted = null;
 }
+
+// Third-party manifests load this file as an ES module; custom manifest hook
+// names are not part of the SillyTavern extension loader contract.
+void onActivate();
