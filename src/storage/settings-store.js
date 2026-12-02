@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
     panelOpen: false,
     chatMode: "bubble",
     scene: "auto",
+    characterPortraits: {},
+    characterPositions: {},
   },
   permissions: {
     characterData: false,
@@ -32,6 +34,8 @@ function normalizeSettings(value = {}) {
       ...(source.ui ?? {}),
       chatMode: source.ui?.chatMode === "novel" ? "novel" : "bubble",
       scene: ["auto", "night", "forest", "library", "sky"].includes(source.ui?.scene) ? source.ui.scene : "auto",
+      characterPortraits: source.ui?.characterPortraits && typeof source.ui.characterPortraits === "object" && !Array.isArray(source.ui.characterPortraits) ? source.ui.characterPortraits : {},
+      characterPositions: source.ui?.characterPositions && typeof source.ui.characterPositions === "object" && !Array.isArray(source.ui.characterPositions) ? source.ui.characterPositions : {},
     },
     permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
   };
