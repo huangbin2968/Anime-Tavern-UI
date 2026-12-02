@@ -453,3 +453,22 @@
   .atui-novel-scene-controls { display:flex; flex-wrap:wrap; justify-content:flex-end; max-width:72%; gap:4px; }
   .atui-scene-background-upload,.atui-scene-background-reset { min-height:28px; padding:3px 6px; font-size:9px; }
 }
+
+
+/* Visual novel character action states */
+.atui-novel-character[data-action="idle"] { animation:atui-character-idle 4.8s ease-in-out infinite; }
+.atui-novel-character[data-action="speaking"] { animation:atui-character-speaking .72s ease-in-out infinite alternate; }
+.atui-novel-character[data-action="enter"] { animation:atui-character-enter .48s cubic-bezier(.2,.8,.2,1) both; }
+.atui-novel-character[data-action="exit"] { animation:atui-character-exit .42s ease-in both; }
+.atui-novel-action-select {
+  min-height:32px; max-width:82px; padding:5px 7px;
+  border:1px solid var(--atui-border); border-radius:7px;
+  color:var(--atui-text); background:var(--atui-surface-raised);
+  font-size:10px; cursor:pointer;
+}
+@keyframes atui-character-idle { 0%,100% { translate:0 0; } 50% { translate:0 -5px; } }
+@keyframes atui-character-speaking { from { translate:0 0; } to { translate:0 -3px; } }
+@keyframes atui-character-enter { from { opacity:0; translate:32px 0; scale:.97; } to { opacity:1; translate:0 0; scale:1; } }
+@keyframes atui-character-exit { from { opacity:1; translate:0 0; } to { opacity:0; translate:-28px 0; } }
+@media (max-width:620px) { .atui-novel-action-select { min-height:30px; max-width:68px; padding:4px 5px; font-size:9px; } }
+@media (prefers-reduced-motion:reduce) { .atui-novel-character[data-action] { animation:none !important; } }
