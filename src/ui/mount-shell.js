@@ -36,7 +36,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets, onPrepareAssetDeletion, onMoveAssetsToTrash, onListAssetTrash, onRestoreAssetTrash,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -439,44 +439,172 @@ export function mountShell({
   const assetAuditStatus = el("p", "atui-diagnostics-summary", "素材审计尚未运行；检查过程只读取配置与素材清单，不会删除文件。");
   assetAuditStatus.setAttribute("role", "status");
   const assetAuditList = el("ul", "atui-diagnostics-list");
+  const assetSelection = new Map();
+  let activeAssetPreview = null;
+  const prepareAssetDeletionButton = el("button", "atui-diagnostics-button", "生成删除预览");
+  prepareAssetDeletionButton.type = "button";
+  prepareAssetDeletionButton.disabled = true;
+  const moveAssetsToTrashButton = el("button", "atui-diagnostics-button", "确认移入回收站");
+  moveAssetsToTrashButton.type = "button";
+  moveAssetsToTrashButton.disabled = true;
+  const assetDeletionStatus = el("p", "atui-diagnostics-summary", "请先运行完整性检查，再勾选确认未被引用的素材。");
+  assetDeletionStatus.setAttribute("role", "status");
+  const assetDeletionPreviewList = el("ul", "atui-diagnostics-list");
+  const viewAssetTrashButton = el("button", "atui-diagnostics-button", "查看回收站");
+  viewAssetTrashButton.type = "button";
+  const assetTrashStatus = el("p", "atui-diagnostics-summary", "回收站尚未读取。");
+  assetTrashStatus.setAttribute("role", "status");
+  const assetTrashList = el("ul", "atui-diagnostics-list");
+
   auditAssetsButton.addEventListener("click", async () => {
     if (typeof onAuditAssets !== "function") {
       assetAuditStatus.textContent = "素材审计服务不可用；未执行任何清理。";
       return;
     }
     auditAssetsButton.disabled = true;
+    prepareAssetDeletionButton.disabled = true;
+    moveAssetsToTrashButton.disabled = true;
+    activeAssetPreview = null;
+    assetSelection.clear();
+    assetDeletionPreviewList.replaceChildren();
     assetAuditStatus.textContent = "正在读取素材引用与本地素材清单…";
     assetAuditList.replaceChildren();
     try {
       const report = await onAuditAssets();
       const { stored, referenced, missing, orphaned, invalidReferences, repeatedReferences } = report.summary;
       assetAuditStatus.textContent = `审计完成：素材库 ${stored} 项，配置引用 ${referenced} 项，缺失引用 ${missing} 项，未引用素材 ${orphaned} 项，异常引用 ${invalidReferences} 项，重复引用组 ${repeatedReferences} 组。本次未删除任何素材。`;
-      const appendAuditRows = (items, label, status) => {
+      const appendRows = (items, label, status) => {
         for (const item of items.slice(0, 30)) {
           const row = el("li", `atui-diagnostic-item is-${status}`);
           const title = el("strong", "atui-diagnostic-label", `${label}：${item.id || item.value}`);
-          const detailText = item.paths?.length ? item.paths.join("、") : item.path || "素材库中没有配置引用";
-          const detail = el("span", "atui-diagnostic-detail", detailText);
+          const detail = el("span", "atui-diagnostic-detail", item.paths?.length
+            ? item.paths.join("、") : item.path || "素材库中没有配置引用");
           row.append(title, detail);
           assetAuditList.append(row);
         }
         if (items.length > 30) {
-          const more = el("li", "atui-diagnostic-detail", `另有 ${items.length - 30} 项未展开。`);
-          assetAuditList.append(more);
+          assetAuditList.append(el("li", "atui-diagnostic-detail", `另有 ${items.length - 30} 项未展开。`));
         }
       };
-      appendAuditRows(report.missing, "缺失素材", "warning");
-      appendAuditRows(report.invalidReferences, "异常引用", "warning");
-      appendAuditRows(report.orphaned, "未引用素材（候选项）", "ok");
+      appendRows(report.missing, "缺失素材", "warning");
+      appendRows(report.invalidReferences, "异常引用", "warning");
       if (report.safeToConsiderCleanup) {
-        assetAuditStatus.textContent += " 引用检查完整；未引用素材仅列为候选，仍需进入单独的删除预览与保护流程。";
+        for (const item of report.orphaned.slice(0, 100)) {
+          const row = el("li", "atui-diagnostic-item is-ok");
+          const checkbox = el("input", "atui-asset-select");
+          checkbox.type = "checkbox";
+          checkbox.checked = false;
+          checkbox.setAttribute("aria-label", `选择未引用素材 ${item.name || item.id}`);
+          checkbox.addEventListener("change", () => {
+            if (checkbox.checked) assetSelection.set(item.id, true);
+            else assetSelection.delete(item.id);
+            prepareAssetDeletionButton.disabled = assetSelection.size === 0;
+          });
+          const title = el("strong", "atui-diagnostic-label", `未引用素材：${item.name || item.id}`);
+          const detail = el("span", "atui-diagnostic-detail", `${item.id} · ${item.type || "未知类型"} · ${item.size || 0} bytes`);
+          row.append(checkbox, title, detail);
+          assetAuditList.append(row);
+        }
+        if (report.orphaned.length > 100) {
+          assetAuditList.append(el("li", "atui-diagnostic-detail", `另有 ${report.orphaned.length - 100} 项未展开；为防止误选，本次不提供这些项目的删除选择。`));
+        }
+        assetAuditStatus.textContent += " 引用检查完整。未引用素材只是候选项，必须勾选并生成预览后才能移入回收站。";
       } else {
-        assetAuditStatus.textContent += " 检测到引用异常，禁止据此执行清理。";
+        appendRows(report.orphaned, "未引用素材（暂不可清理）", "warning");
+        assetAuditStatus.textContent += " 检测到引用异常，已锁定删除操作。";
       }
+      prepareAssetDeletionButton.disabled = assetSelection.size === 0 || !report.safeToConsiderCleanup;
     } catch (error) {
-      assetAuditStatus.textContent = `素材审计失败，未执行清理：${error?.message || "无法读取完整素材清单"}`;
+      assetAuditStatus.textContent = `素材审计失败，已禁止清理：${error?.message || "无法读取完整素材清单"}`;
     } finally {
       auditAssetsButton.disabled = false;
+    }
+  });
+
+  prepareAssetDeletionButton.addEventListener("click", async () => {
+    const ids = [...assetSelection.keys()];
+    if (!ids.length || typeof onPrepareAssetDeletion !== "function") return;
+    prepareAssetDeletionButton.disabled = true;
+    moveAssetsToTrashButton.disabled = true;
+    assetDeletionStatus.textContent = "正在重新核对所选素材及其全部引用…";
+    assetDeletionPreviewList.replaceChildren();
+    try {
+      activeAssetPreview = await onPrepareAssetDeletion(ids);
+      for (const item of activeAssetPreview.items) {
+        const row = el("li", "atui-diagnostic-item is-warning");
+        row.append(
+          el("strong", "atui-diagnostic-label", item.name || item.id),
+          el("span", "atui-diagnostic-detail", `${item.id} · ${item.type} · ${item.size} bytes · 创建于 ${item.createdAt ?? "未知"}`),
+        );
+        assetDeletionPreviewList.append(row);
+      }
+      assetDeletionStatus.textContent = `删除预览已生成：共 ${activeAssetPreview.items.length} 项。请核对清单；确认按钮只会移入回收站，不会永久删除。`;
+      moveAssetsToTrashButton.disabled = false;
+    } catch (error) {
+      activeAssetPreview = null;
+      assetDeletionStatus.textContent = `无法生成安全预览，操作已取消：${error?.message || "素材状态已变化"}`;
+    } finally {
+      prepareAssetDeletionButton.disabled = assetSelection.size === 0;
+    }
+  });
+
+  moveAssetsToTrashButton.addEventListener("click", async () => {
+    if (!activeAssetPreview || typeof onMoveAssetsToTrash !== "function") return;
+    moveAssetsToTrashButton.disabled = true;
+    prepareAssetDeletionButton.disabled = true;
+    assetDeletionStatus.textContent = "正在再次检查引用并移入回收站…";
+    try {
+      const result = await onMoveAssetsToTrash(activeAssetPreview);
+      activeAssetPreview = null;
+      assetSelection.clear();
+      assetDeletionPreviewList.replaceChildren();
+      assetDeletionStatus.textContent = `已移入回收站：${result.moved.length} 项。素材仍可恢复，未执行永久删除。`;
+      auditAssetsButton.click();
+      viewAssetTrashButton.click();
+    } catch (error) {
+      assetDeletionStatus.textContent = `移入回收站失败：${error?.message || "操作已中止"}。请重新运行检查并生成预览。`;
+      activeAssetPreview = null;
+      moveAssetsToTrashButton.disabled = true;
+      prepareAssetDeletionButton.disabled = assetSelection.size === 0;
+    }
+  });
+
+  viewAssetTrashButton.addEventListener("click", async () => {
+    if (typeof onListAssetTrash !== "function") {
+      assetTrashStatus.textContent = "回收站服务不可用。";
+      return;
+    }
+    viewAssetTrashButton.disabled = true;
+    assetTrashStatus.textContent = "正在读取回收站…";
+    assetTrashList.replaceChildren();
+    try {
+      const items = await onListAssetTrash();
+      assetTrashStatus.textContent = `回收站中有 ${items.length} 项素材；可逐项恢复。`;
+      for (const item of items) {
+        const row = el("li", "atui-diagnostic-item is-warning");
+        const title = el("strong", "atui-diagnostic-label", item.name || item.id);
+        const detail = el("span", "atui-diagnostic-detail", `${item.id} · ${item.type || "未知类型"} · ${item.size || 0} bytes · 移入时间 ${item.trashedAt ?? "未知"}`);
+        const restore = el("button", "atui-diagnostics-button", "恢复");
+        restore.type = "button";
+        restore.addEventListener("click", async () => {
+          restore.disabled = true;
+          try {
+            const restored = await onRestoreAssetTrash(item.id);
+            if (!restored) throw new Error("回收站中已找不到该素材。");
+            assetTrashStatus.textContent = `已恢复素材：${item.name || item.id}。如需清理，请重新执行完整性检查。`;
+            viewAssetTrashButton.click();
+          } catch (error) {
+            assetTrashStatus.textContent = `恢复失败：${error?.message || "素材未被覆盖"}`;
+            restore.disabled = false;
+          }
+        });
+        row.append(title, detail, restore);
+        assetTrashList.append(row);
+      }
+    } catch (error) {
+      assetTrashStatus.textContent = `读取回收站失败：${error?.message || "存储不可用"}`;
+    } finally {
+      viewAssetTrashButton.disabled = false;
     }
   });
   const renderDiagnostics = () => {
@@ -494,7 +622,7 @@ export function mountShell({
     }
   };
   runDiagnostics.addEventListener("click", renderDiagnostics);
-  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList);
+  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList, prepareAssetDeletionButton, assetDeletionStatus, assetDeletionPreviewList, moveAssetsToTrashButton, viewAssetTrashButton, assetTrashStatus, assetTrashList);
   renderDiagnostics();
 
   accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, accessStatus, backupPanel, diagnosticsPanel);
