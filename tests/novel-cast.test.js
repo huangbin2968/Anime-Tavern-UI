@@ -51,3 +51,21 @@ test("falls back safely when the focused position is invalid", async () => {
     ["left", "right"],
   );
 });
+
+
+test("only idle and speaking are persisted character actions", async () => {
+  const { normalizeNovelAction } = await import("../src/ui/novel-cast.js");
+  assert.equal(normalizeNovelAction("idle"), "idle");
+  assert.equal(normalizeNovelAction("speaking"), "speaking");
+  assert.equal(normalizeNovelAction("enter"), "idle");
+  assert.equal(normalizeNovelAction("exit"), "idle");
+  assert.equal(normalizeNovelAction("unexpected"), "idle");
+});
+
+test("enter and exit are recognized as transient visual actions", async () => {
+  const { isTransientNovelAction } = await import("../src/ui/novel-cast.js");
+  assert.equal(isTransientNovelAction("enter"), true);
+  assert.equal(isTransientNovelAction("exit"), true);
+  assert.equal(isTransientNovelAction("idle"), false);
+  assert.equal(isTransientNovelAction("speaking"), false);
+});
