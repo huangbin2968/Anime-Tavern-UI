@@ -1,3 +1,4 @@
+import { selectNovelCast } from "./novel-cast.js";
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 
@@ -133,6 +134,7 @@ export function mountShell({
   sceneControls.append(sceneLabel);
   novelStage.append(
     el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
+    el("div", "atui-novel-cast"),
     sceneControls,
     el("div", "atui-novel-character", "✦"),
     el("div", "atui-novel-dialogue"),
@@ -333,23 +335,47 @@ export function mountShell({
       messages.append(article);
     }
     const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
-    novelName.textContent = latestCharacterMessage?.name || snapshot.activeName || "角色";
+    const cast = selectNovelCast(list, snapshot.activeCharacter, 3);
+    const currentSpeaker = cast.at(-1) ?? {
+      name: latestCharacterMessage?.name || snapshot.activeName || "角色",
+      avatar: latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "",
+    };
+    novelName.textContent = currentSpeaker.name;
     novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
-    const novelAvatar = latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "";
+    const portraitUrl = currentSpeaker.avatar;
     novelCharacter.replaceChildren();
-    if (novelAvatar && (novelAvatar.startsWith("/") || novelAvatar.startsWith("http://") || novelAvatar.startsWith("https://"))) {
+    if (portraitUrl && (portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
-      image.src = novelAvatar;
-      image.alt = latestCharacterMessage?.name || snapshot.activeName || "角色立绘";
+      image.src = portraitUrl;
+      image.alt = currentSpeaker.name;
       image.loading = "lazy";
       image.addEventListener("error", () => {
         image.remove();
-        novelCharacter.textContent = [...(latestCharacterMessage?.name || snapshot.activeName || "✦")].slice(0, 1).join("");
+        novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
       }, { once: true });
       novelCharacter.append(image);
     } else {
-      novelCharacter.textContent = [...(latestCharacterMessage?.name || snapshot.activeName || "✦")].slice(0, 1).join("");
+      novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+    }
+    const castBar = novelStage.querySelector(".atui-novel-cast");
+    castBar.replaceChildren();
+    for (const member of cast) {
+      const castButton = el("button", "atui-novel-cast-member");
+      castButton.type = "button";
+      castButton.setAttribute("aria-label", member.name);
+      castButton.title = member.name;
+      if (member.avatar && (member.avatar.startsWith("/") || member.avatar.startsWith("http://") || member.avatar.startsWith("https://"))) {
+        const avatar = el("img", "atui-novel-cast-avatar");
+        avatar.src = member.avatar;
+        avatar.alt = "";
+        avatar.loading = "lazy";
+        castButton.append(avatar);
+      } else {
+        castButton.textContent = [...member.name].slice(0, 1).join("");
+      }
+      if (member.name === currentSpeaker.name) castButton.classList.add("is-active");
+      castBar.append(castButton);
     }
   }
 
