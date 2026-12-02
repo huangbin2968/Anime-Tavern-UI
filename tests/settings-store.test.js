@@ -286,7 +286,7 @@ test("restores a valid recovery snapshot only after explicit confirmation", asyn
   let saves = 0;
   const context = {
     extensionSettings: {
-      "anime-tavern-ui": { schemaVersion: 999, activeTheme: "future-theme" },
+      "anime-tavern-ui": { schemaVersion: "broken", activeTheme: "corrupted" },
       "anime-tavern-ui-recovery": {
         format: "anime-tavern-ui-settings-snapshot",
         version: 1,
@@ -328,4 +328,56 @@ test("does not overwrite settings when the recovery snapshot is malformed", asyn
   await assert.rejects(store.load(), /newer than supported schema/);
   assert.equal(store.getRecoveryState().available, false);
   assert.deepEqual(context.extensionSettings["anime-tavern-ui"], original);
+});
+
+
+test("never falls back over a future schema even when an older snapshot exists", async () => {
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: 999, activeTheme: "future-theme" },
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 2, activeTheme: "old-theme" },
+      },
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /newer than supported schema/);
+  assert.deepEqual(store.getRecoveryState(), {
+    needed: false,
+    available: false,
+    blocked: true,
+    reason: "Settings schema 999 is newer than supported schema 2.",
+  });
+  assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "future-theme");
+});
+
+test("does not write while recovery is pending until the explicit restore succeeds", async () => {
+  let saves = 0;
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: "invalid", activeTheme: "bad" },
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 2, activeTheme: "black-gold" },
+      },
+    },
+    saveSettingsDebounced() { saves += 1; },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const loaded = await store.load();
+  await assert.rejects(store.save({ ...loaded, activeTheme: "dreamy-girl" }), /explicit confirmation/);
+  assert.equal(saves, 0);
+  assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "bad");
+});
+
+test("rejects non-object stored settings instead of replacing them with defaults", async () => {
+  const context = { extensionSettings: { "anime-tavern-ui": "broken-json-value" } };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /must be an object/);
+  assert.equal(context.extensionSettings["anime-tavern-ui"], "broken-json-value");
 });
