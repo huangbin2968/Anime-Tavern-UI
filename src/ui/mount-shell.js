@@ -738,6 +738,7 @@ export function mountShell({
     novelCharacter.dataset.characterName = currentSpeaker.name;
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.dataset.action = currentAction;
+    novelCharacter.dataset.speaking = String(lastSpeaker.name.trim().toLocaleLowerCase() === currentSpeaker.name.trim().toLocaleLowerCase());
     const ensemble = novelStage.querySelector(".atui-novel-ensemble");
     ensemble.replaceChildren();
     const supportingMembers = cast.filter((member) => member.name !== currentSpeaker.name).slice(0, 2);
