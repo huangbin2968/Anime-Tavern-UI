@@ -23,6 +23,7 @@ async function activateOnce(generation) {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
     let settings = await store.load();
+    const recoveryState = store.getRecoveryState();
     const assetStore = createAssetStore();
     localAssetStore = assetStore;
     const migrated = await migrateInlineImages(settings, assetStore);
@@ -71,6 +72,26 @@ async function activateOnce(generation) {
     mounted = mountShell({
       host,
       settings,
+      recoveryState,
+      onRestoreRecovery: async () => {
+        const durableSnapshot = await store.loadLastKnownGood();
+        if (!durableSnapshot) throw new Error("找不到有效的恢复快照。");
+        const prepared = await hydrateAssetUrls(durableSnapshot, assetStore);
+        try {
+          await store.restoreLastKnownGood();
+        } catch (error) {
+          prepared.revoke?.();
+          throw error;
+        }
+        const previousRevoke = localRevokeAssetUrls;
+        settings = prepared.settings;
+        hydrated = prepared;
+        localRevokeAssetUrls = prepared.revoke;
+        revokeAssetUrls = prepared.revoke;
+        previousRevoke?.();
+        mounted?.updateSettings(settings);
+        return settings;
+      },
       initialSnapshot: getSnapshot(),
       onSelectCharacter: (characterId) => openNativeCharacter(host, characterId),
       nativeChatAvailable: () => Boolean(findNativeChatControls()),
