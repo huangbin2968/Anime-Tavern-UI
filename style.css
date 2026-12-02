@@ -1087,3 +1087,25 @@
   .atui-recovery-banner { padding:10px 12px; }
   .atui-recovery-button { width:100%; min-height:40px; }
 }
+
+
+/* Safe asset deletion preview and recycle-bin controls. */
+.atui-asset-select {
+  grid-column:1;
+  grid-row:1;
+  align-self:center;
+  width:17px;
+  height:17px;
+  accent-color:var(--atui-accent-strong);
+}
+.atui-diagnostic-item:has(.atui-asset-select) {
+  grid-template-columns:22px minmax(0,1fr);
+  align-items:center;
+}
+.atui-diagnostic-item:has(.atui-asset-select) .atui-diagnostic-detail {
+  grid-column:2;
+}
+.atui-diagnostics-button:disabled {
+  opacity:.45;
+  cursor:not-allowed;
+}
