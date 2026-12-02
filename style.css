@@ -417,3 +417,15 @@
   .atui-novel-portrait-tools { right:7px; bottom:7px; gap:5px; padding:5px; }
   .atui-novel-portrait-upload,.atui-novel-position-select { min-height:30px; padding:4px 6px; font-size:9px; }
 }
+
+
+/* Character expression selector */
+.atui-novel-expression-select {
+  min-height:32px; max-width:92px; padding:5px 8px;
+  border:1px solid var(--atui-border); border-radius:7px;
+  color:var(--atui-text); background:var(--atui-surface-raised);
+  font-size:10px; cursor:pointer;
+}
+@media (max-width:620px) {
+  .atui-novel-expression-select { min-height:30px; max-width:76px; padding:4px 5px; font-size:9px; }
+}
