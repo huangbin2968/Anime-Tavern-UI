@@ -31,7 +31,7 @@ export function parseInlineMarkdown(source = "") {
 
 /** Parse a deliberately safe Markdown subset into a DOM-independent block tree. */
 export function parseMarkdownBlocks(source = "") {
-  const lines = String(source).replace(/\\r\\n?/g, "\\n").split("\\n");
+  const lines = String(source).replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
   let paragraph = [];
   let list = null;
@@ -54,7 +54,7 @@ export function parseMarkdownBlocks(source = "") {
   const flushTextBlocks = () => { flushParagraph(); flushList(); flushQuote(); };
 
   for (const line of lines) {
-    const fenceMatch = line.match(/^\\s*(`{3,}|~{3,})\\s*([\\w+-]*)\\s*$/);
+    const fenceMatch = line.match(/^\s*(\x60{3,}|~{3,})\s*([\w+-]*)\s*$/);
     if (fence) {
       if (fenceMatch && fenceMatch[1][0] === fence.marker && fenceMatch[1].length >= fence.length) {
         blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\\n") });
@@ -69,11 +69,11 @@ export function parseMarkdownBlocks(source = "") {
       continue;
     }
 
-    const heading = line.match(/^(#{1,3})\\s+(.+)$/);
-    const unordered = line.match(/^\\s*[-*+]\\s+(.+)$/);
-    const ordered = line.match(/^\\s*\\d+[.)]\\s+(.+)$/);
-    const isQuote = /^>\\s?/.test(line);
-    const isRule = /^\\s*(?:-{3,}|_{3,}|\\*{3,})\\s*$/.test(line);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const isQuote = /^>\s?/.test(line);
+    const isRule = /^\s*(?:-{3,}|_{3,}|\*{3,})\s*$/.test(line);
     if (!line.trim() || heading || unordered || ordered || isQuote || isRule) {
       flushParagraph();
       if (!unordered && !ordered) flushList();
@@ -85,7 +85,7 @@ export function parseMarkdownBlocks(source = "") {
       const kind = unordered ? "unorderedList" : "orderedList";
       if (!list || list.type !== kind) { flushList(); list = { type: kind, items: [] }; }
       list.items.push((unordered ?? ordered)[1]);
-    } else if (isQuote) quote.push(line.replace(/^>\\s?/, ""));
+    } else if (isQuote) quote.push(line.replace(/^>\s?/, ""));
     else if (isRule) blocks.push({ type: "rule" });
     else paragraph.push(line);
   }
@@ -130,7 +130,7 @@ export function renderMarkdown(source = "") {
       fragment.append(list);
     } else if (block.type === "quote") {
       const quote = document.createElement("blockquote");
-      block.text.split("\\n").forEach((line, index) => {
+      block.text.split("\n").forEach((line, index) => {
         if (index) quote.append(document.createElement("br"));
         appendInline(quote, line);
       });
