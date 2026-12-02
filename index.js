@@ -35,6 +35,10 @@ export async function onActivate() {
           mounted?.update(getSnapshot());
         }
       },
+      onPortraitSettingsChange: async ({ characterPortraits, characterPositions }) => {
+        settings.ui = { ...settings.ui, characterPortraits, characterPositions };
+        await store.save(settings);
+      },
       onSceneChange: async (scene) => {
         settings.ui = { ...settings.ui, scene };
         await store.save(settings);
