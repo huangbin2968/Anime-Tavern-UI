@@ -86,3 +86,24 @@ test("persists supported visual novel scenes and rejects unknown scene ids", asy
   await store.save({ ui: { scene: "remote-image-scene" } });
   assert.equal((await store.load()).ui.scene, "auto");
 });
+
+
+test("keeps per-character expression sets and active expression in settings", async () => {
+  const context = { extensionSettings: {}, saveSettingsDebounced() {} };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const initial = await store.load();
+  const portraits = {
+    "伊莉雅": {
+      src: "data:image/png;base64,AA==",
+      expressions: {
+        normal: "data:image/png;base64,AA==",
+        happy: "data:image/webp;base64,BB==",
+      },
+      activeExpression: "happy",
+    },
+  };
+  await store.save({ ...initial, ui: { ...initial.ui, characterPortraits: portraits } });
+  const restored = await store.load();
+  assert.equal(restored.ui.characterPortraits["伊莉雅"].activeExpression, "happy");
+  assert.equal(restored.ui.characterPortraits["伊莉雅"].expressions.happy, "data:image/webp;base64,BB==");
+});
