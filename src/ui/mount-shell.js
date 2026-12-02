@@ -1,6 +1,7 @@
 import { assignNovelPositions, normalizeNovelAction, selectNovelCast } from "./novel-cast.js";
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
+import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-overrides.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -9,15 +10,18 @@ function el(tag, className = "", text) {
   return node;
 }
 
-function applyTheme(themeId, target) {
+function applyTheme(themeId, target, overrides = {}) {
   const theme = getTheme(themeId);
   target.dataset.atuiTheme = theme.id;
   target.dataset.atuiColorScheme = theme.appearance.colorScheme;
-  for (const [key, value] of Object.entries(theme.appearance.colors)) {
+  const safeOverrides = normalizeThemeOverrides(overrides);
+  const colors = { ...theme.appearance.colors, ...safeOverrides.colors };
+  const radius = { ...(theme.appearance.radius ?? {}), ...safeOverrides.radius };
+  for (const [key, value] of Object.entries(colors)) {
     const token = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     target.style.setProperty(`--atui-${token}`, value);
   }
-  for (const [key, value] of Object.entries(theme.appearance.radius ?? {})) {
+  for (const [key, value] of Object.entries(radius)) {
     target.style.setProperty(`--atui-radius-${key}`, value);
   }
   return theme;
@@ -122,6 +126,7 @@ export function mountShell({
   let positionSettings = settings.ui?.characterPositions ?? {};
   let actionSettings = settings.ui?.characterActions ?? {};
   let sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
+  let themeOverrides = normalizeThemeOverrides(settings.ui?.themeOverrides);
   const applySceneBackground = (scene) => {
     const source = sceneBackgrounds[scene];
     if (source && (source.startsWith("data:image/") || source.startsWith("blob:"))) novelStage.style.setProperty("--atui-scene-image", 'url("' + source + '")');
@@ -327,7 +332,94 @@ export function mountShell({
   });
   backupPanel.append(backupHeading, exportBackup, importBackup, backupInput, backupStatus);
   accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, backupPanel);
-  inspector.append(infoTitle, profileArt, profileName, profileSubtitle, infoDivider, infoNote, accessPanel);
+
+  const themeEditor = el("section", "atui-theme-editor");
+  themeEditor.append(el("div", "atui-section-heading", "主题外观自定义"));
+  const themeColorLabels = {
+    background: "背景色", surface: "面板色", surfaceRaised: "浮层色",
+    text: "文字色", muted: "辅助文字色", accent: "强调色",
+    accentStrong: "高亮色", border: "边框色",
+  };
+  const themeColorInputs = new Map();
+  for (const token of THEME_COLOR_TOKENS) {
+    const row = el("label", "atui-theme-color-row");
+    row.append(el("span", "", themeColorLabels[token]));
+    const input = el("input", "atui-theme-color-input");
+    input.type = "color";
+    input.value = themeOverrides.colors[token] || getTheme(settings.activeTheme).appearance.colors[token] || "#808080";
+    input.setAttribute("aria-label", themeColorLabels[token]);
+    input.addEventListener("change", async () => {
+      const previous = themeOverrides;
+      themeOverrides = normalizeThemeOverrides({
+        ...themeOverrides, colors: { ...themeOverrides.colors, [token]: input.value },
+      });
+      applyTheme(themeSelect.value, root, themeOverrides);
+      try {
+        const saved = await onThemeCustomizationChange?.(themeOverrides);
+        if (saved === false) throw new Error("Theme customization was not saved.");
+      } catch (error) {
+        themeOverrides = previous;
+        input.value = previous.colors[token] || getTheme(themeSelect.value).appearance.colors[token] || "#808080";
+        applyTheme(themeSelect.value, root, themeOverrides);
+        console.error("[Anime Tavern UI] could not save theme customization.", error);
+      }
+    });
+    row.append(input);
+    themeEditor.append(row);
+    themeColorInputs.set(token, input);
+  }
+  const radiusRow = el("label", "atui-theme-radius-row");
+  radiusRow.append(el("span", "", "界面圆角"));
+  const radiusInput = el("input", "atui-theme-radius-input");
+  radiusInput.type = "range";
+  radiusInput.min = "0";
+  radiusInput.max = "32";
+  radiusInput.step = "1";
+  radiusInput.value = String(Number.parseInt(themeOverrides.radius.medium || "14", 10));
+  const radiusValue = el("output", "atui-theme-radius-value", `${radiusInput.value}px`);
+  radiusInput.addEventListener("change", async () => {
+    const previous = themeOverrides;
+    const amount = Number(radiusInput.value);
+    themeOverrides = normalizeThemeOverrides({
+      ...themeOverrides,
+      radius: { small: Math.max(0, amount - 6), medium: amount, large: Math.min(32, amount + 6) },
+    });
+    radiusValue.textContent = `${amount}px`;
+    applyTheme(themeSelect.value, root, themeOverrides);
+    try {
+      const saved = await onThemeCustomizationChange?.(themeOverrides);
+      if (saved === false) throw new Error("Theme customization was not saved.");
+    } catch (error) {
+      themeOverrides = previous;
+      radiusInput.value = String(Number.parseInt(previous.radius.medium || "14", 10));
+      radiusValue.textContent = `${radiusInput.value}px`;
+      applyTheme(themeSelect.value, root, themeOverrides);
+      console.error("[Anime Tavern UI] could not save theme radius.", error);
+    }
+  });
+  radiusRow.append(radiusInput, radiusValue);
+  const resetTheme = el("button", "atui-theme-reset", "恢复主题默认外观");
+  resetTheme.type = "button";
+  resetTheme.addEventListener("click", async () => {
+    const previous = themeOverrides;
+    themeOverrides = { colors: {}, radius: {} };
+    applyTheme(themeSelect.value, root, themeOverrides);
+    for (const token of THEME_COLOR_TOKENS) {
+      themeColorInputs.get(token).value = getTheme(themeSelect.value).appearance.colors[token] || "#808080";
+    }
+    radiusInput.value = "14";
+    radiusValue.textContent = "14px";
+    try {
+      const saved = await onThemeCustomizationChange?.(themeOverrides);
+      if (saved === false) throw new Error("Theme defaults were not saved.");
+    } catch (error) {
+      themeOverrides = previous;
+      applyTheme(themeSelect.value, root, themeOverrides);
+      console.error("[Anime Tavern UI] could not reset theme customization.", error);
+    }
+  });
+  themeEditor.append(radiusRow, resetTheme);
+  inspector.append(themeEditor);
 
   const mobileNav = el("nav", "atui-mobile-nav");
   for (const [id, label, icon] of [
@@ -828,7 +920,7 @@ export function mountShell({
     themeDescription.textContent = theme.description;
   }
   updateThemePicker(activeTheme.id);
-  applyTheme(activeTheme.id, root);
+  applyTheme(activeTheme.id, root, themeOverrides);
   renderSnapshot(snapshot);
 
   const setOpen = (open) => {
@@ -843,7 +935,7 @@ export function mountShell({
     if (event.key === "Escape" && !lightbox.hidden) closeLightbox();
   });
   themeSelect.addEventListener("change", () => {
-    const theme = applyTheme(themeSelect.value, root);
+    const theme = applyTheme(themeSelect.value, root, themeOverrides);
     updateThemePicker(theme.id);
     onThemeChange?.(theme.id);
   });
@@ -892,6 +984,7 @@ export function mountShell({
     positionSettings = settings.ui?.characterPositions ?? {};
     actionSettings = settings.ui?.characterActions ?? {};
     sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
+    themeOverrides = normalizeThemeOverrides(settings.ui?.themeOverrides);
     permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
     characterAccess.checked = permissions.characterData;
     chatAccess.checked = permissions.chatContent;
@@ -903,7 +996,7 @@ export function mountShell({
     novelStage.hidden = chatMode !== "novel";
     modeToggle.textContent = chatMode === "novel" ? "切换气泡模式" : "切换视觉小说模式";
     modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
-    const theme = applyTheme(settings.activeTheme, root);
+    const theme = applyTheme(settings.activeTheme, root, themeOverrides);
     updateThemePicker(theme.id);
     renderSnapshot(snapshot);
   }
