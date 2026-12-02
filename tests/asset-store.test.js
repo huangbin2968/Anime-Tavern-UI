@@ -2,7 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createAssetStore, validateImageAsset, validateImageContent, MAX_IMAGE_BYTES } from "../src/storage/asset-store.js";
 
-function imageBlob(type) {\n  const signatures = {\n    "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],\n    "image/jpeg": [0xff, 0xd8, 0xff, 0xd9],\n    "image/webp": [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],\n    "image/gif": [0x47, 0x49, 0x46, 0x38, 0x39, 0x61],\n  };\n  return new Blob([new Uint8Array(signatures[type])], { type });\n}\n\nfunction memoryDatabase() {
+function imageBlob(type) {
+  const signatures = {
+    "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "image/jpeg": [0xff, 0xd8, 0xff, 0xd9],
+    "image/webp": [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50],
+    "image/gif": [0x47, 0x49, 0x46, 0x38, 0x39, 0x61],
+  };
+  return new Blob([new Uint8Array(signatures[type])], { type });
+}
+
+function memoryDatabase() {
   const records = new Map();
   return {
     async put(record) { records.set(record.id, record); },
@@ -46,7 +56,6 @@ test("deletes assets and treats invalid identifiers safely", async () => {
   assert.equal(await store.get("asset-2"), null);
   assert.equal(await store.delete(""), false);
 });
-
 
 test("checks image file signatures rather than trusting the MIME label", async () => {
   assert.equal(await validateImageContent(imageBlob("image/png")), true);
