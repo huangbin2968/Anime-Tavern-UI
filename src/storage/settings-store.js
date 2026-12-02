@@ -2,6 +2,8 @@ const NAMESPACE = "anime-tavern-ui";
 const SETTINGS_KEY = "settings";
 const SNAPSHOT_KEY = "settings-rollback";
 const SNAPSHOT_NAMESPACE = NAMESPACE + "-recovery";
+const QUARANTINE_KEY = "settings-quarantine";
+const QUARANTINE_NAMESPACE = NAMESPACE + "-quarantine";
 import { normalizeThemeOverrides } from "../themes/theme-overrides.js";
 import { createSettingsSnapshot, readSettingsSnapshot } from "./settings-snapshot.js";
 export const SETTINGS_SCHEMA_VERSION = 2;
@@ -104,6 +106,8 @@ function copy(value) {
 export function createSettingsStore(host) {
   let memorySettings = cloneDefaults();
   let recoveryState = null;
+  let invalidStoredSettings;
+  let hasInvalidStoredSettings = false;
 
   return {
     async load() {
@@ -126,13 +130,25 @@ export function createSettingsStore(host) {
       }
 
       try {
-        const candidate = normalizeSettings(stored ?? {});
+        const candidate = normalizeSettings(stored === undefined ? {} : stored);
         memorySettings = candidate;
         recoveryState = null;
         return copy(memorySettings);
       } catch (error) {
         if (error?.code === "UNSUPPORTED_FUTURE_SCHEMA") {
           recoveryState = { needed: false, available: false, blocked: true, reason: error.message };
+          throw error;
+        }
+        try {
+          invalidStoredSettings = copy(stored);
+          hasInvalidStoredSettings = true;
+        } catch (quarantineError) {
+          recoveryState = {
+            needed: true,
+            available: false,
+            reason: error.message,
+            snapshotError: "Original settings could not be safely quarantined.",
+          };
           throw error;
         }
         let snapshot;
@@ -180,22 +196,39 @@ export function createSettingsStore(host) {
       const snapshot = await this.loadLastKnownGood();
       if (!snapshot) throw new Error("No valid settings recovery snapshot is available.");
       const candidate = normalizeSettings(snapshot);
+      if (!hasInvalidStoredSettings) {
+        throw new Error("The original invalid settings are unavailable for quarantine.");
+      }
+      const quarantine = {
+        format: "anime-tavern-ui-settings-quarantine",
+        version: 1,
+        savedAt: new Date().toISOString(),
+        value: copy(invalidStoredSettings),
+      };
       if (host.kind === "tauritavern" && host.api.extension?.store) {
-        await host.api.extension.store.setJson({ namespace: NAMESPACE, key: SETTINGS_KEY, value: candidate });
+        const store = host.api.extension.store;
+        await store.setJson({ namespace: NAMESPACE, key: QUARANTINE_KEY, value: quarantine });
+        await store.setJson({ namespace: NAMESPACE, key: SETTINGS_KEY, value: candidate });
       } else if (host.kind === "sillytavern") {
         const context = host.context;
         context.extensionSettings ??= {};
         const previous = context.extensionSettings[NAMESPACE];
+        const previousQuarantine = context.extensionSettings[QUARANTINE_NAMESPACE];
+        context.extensionSettings[QUARANTINE_NAMESPACE] = quarantine;
         context.extensionSettings[NAMESPACE] = candidate;
         try {
           context.saveSettingsDebounced?.();
         } catch (error) {
           if (previous === undefined) delete context.extensionSettings[NAMESPACE];
           else context.extensionSettings[NAMESPACE] = previous;
+          if (previousQuarantine === undefined) delete context.extensionSettings[QUARANTINE_NAMESPACE];
+          else context.extensionSettings[QUARANTINE_NAMESPACE] = previousQuarantine;
           throw error;
         }
       }
       memorySettings = candidate;
+      invalidStoredSettings = undefined;
+      hasInvalidStoredSettings = false;
       recoveryState = null;
       return copy(memorySettings);
     },
