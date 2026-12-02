@@ -10,7 +10,7 @@ test("mounts the complete inspector content, including privacy and recovery tool
   assert.match(source, /生成删除预览/);
   assert.match(source, /确认移入回收站/);
   assert.match(source, /查看回收站/);
-  assert.match(source, /onRestoreAssetTrash/);
+  assert.match(source, /onRestoreAssetTrash/);\n  assert.match(source, /确认永久删除/);\n  assert.match(source, /onPurgeAssetTrash/);
 
   assert.match(source, /backupPanel\.append\(backupHeading, exportBackup, importBackup, backupInput, backupStatus\)/);
 });
