@@ -223,3 +223,34 @@ test("does not mutate the persisted legacy settings while normalizing a load", a
   assert.equal(legacy.ui.launcherVisible, undefined);
   assert.equal(legacy.activeTheme, "gothic-night");
 });
+
+
+test("keeps a validated last-known-good snapshot before committing new settings", async () => {
+  const context = { extensionSettings: {}, saveSettingsDebounced() {} };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const initial = await store.load();
+  await store.save({ ...initial, activeTheme: "dreamy-girl" });
+  const snapshot = await store.loadLastKnownGood();
+  assert.equal(snapshot.activeTheme, "black-gold");
+  assert.equal(snapshot.schemaVersion, 2);
+  assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "dreamy-girl");
+});
+
+test("does not commit settings when writing the recovery snapshot fails", async () => {
+  const values = new Map();
+  const host = {
+    kind: "tauritavern",
+    api: { extension: { store: {
+      tryGetJson: async ({ key }) => ({ found: values.has(key), value: values.get(key) }),
+      setJson: async ({ key, value }) => {
+        if (key === "settings-rollback") throw new Error("snapshot write failed");
+        values.set(key, value);
+      },
+    } } },
+  };
+  const store = createSettingsStore(host);
+  const initial = await store.load();
+  await assert.rejects(store.save({ ...initial, activeTheme: "gothic-night" }), /snapshot write failed/);
+  assert.equal(values.has("settings"), false);
+  assert.equal((await store.load()).activeTheme, "black-gold");
+});
