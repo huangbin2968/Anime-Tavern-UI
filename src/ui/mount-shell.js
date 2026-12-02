@@ -30,7 +30,7 @@ function applyTheme(themeId, target, overrides = {}) {
 
 export function mountShell({
   host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot,
-  onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
+  onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
 
@@ -607,17 +607,24 @@ export function mountShell({
         const actions = isUser
           ? [["edit", "编辑"], ["delete", "删除"]]
           : [["edit", "编辑"], ["delete", "删除"], ["regenerate", "重新生成"], ["previous", "上一条"], ["next", "下一条"]];
+        const availability = typeof onMessageActionAvailability === "function"
+          ? onMessageActionAvailability(message.id)
+          : Object.fromEntries(actions.map(([action]) => [action, true]));
         for (const [action, label] of actions) {
+          if (!availability[action]) continue;
           const actionButton = el("button", "atui-message-action", label);
           actionButton.type = "button";
           actionButton.addEventListener("click", () => {
+            actionButton.disabled = true;
             const succeeded = onMessageAction(message.id, action);
-            actionButton.disabled = !succeeded;
-            if (!succeeded) actionButton.title = "当前酒馆未提供此原生操作入口";
+            if (!succeeded) {
+              actionButton.disabled = false;
+              actionButton.title = "操作入口已不可用，请等待消息列表刷新。";
+            }
           });
           actionBar.append(actionButton);
         }
-        body.append(actionBar);
+        if (actionBar.childNodes.length) body.append(actionBar);
       }
       article.append(body);
       messages.append(article);
