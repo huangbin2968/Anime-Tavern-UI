@@ -130,3 +130,50 @@ test("persists per-character visual novel action state", async () => {
   });
   assert.equal((await store.load()).ui.characterActions["伊莉雅"], "speaking");
 });
+
+
+test("migrates legacy settings to the current schema without losing user choices", async () => {
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { activeTheme: "gothic-night", ui: { panelOpen: true } },
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const settings = await store.load();
+  assert.equal(settings.schemaVersion, 2);
+  assert.equal(settings.activeTheme, "gothic-night");
+  assert.equal(settings.ui.panelOpen, true);
+  assert.equal(settings.permissions.chatContent, false);
+});
+
+test("does not commit a failed TauriTavern write to the in-memory settings", async () => {
+  let persisted = { activeTheme: "black-gold" };
+  const host = {
+    kind: "tauritavern",
+    api: {
+      extension: {
+        store: {
+          tryGetJson: async () => ({ found: true, value: persisted }),
+          setJson: async () => { throw new Error("quota exceeded"); },
+        },
+      },
+    },
+  };
+  const store = createSettingsStore(host);
+  await store.load();
+  await assert.rejects(
+    store.save({ activeTheme: "dreamy-girl" }),
+    /quota exceeded/,
+  );
+  assert.equal((await store.load()).activeTheme, "black-gold");
+});
+
+test("rejects settings written by a newer unsupported schema", async () => {
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: 999, activeTheme: "future-theme" },
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /newer than supported schema/);
+});
