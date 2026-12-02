@@ -46,6 +46,7 @@ export async function createSettingsBackup(settings, assetStore) {
     if (!IMAGE_MIME_TYPES.includes(record.type) || record.blob.size > MAX_IMAGE_BYTES) {
       throw new Error(`Image asset cannot be included in backup: ${id}`);
     }
+    await validateImageContent(record.blob);
     const bytes = new Uint8Array(await record.blob.arrayBuffer());
     totalBytes += bytes.byteLength;
     if (totalBytes > MAX_BACKUP_BYTES) throw new RangeError("Backup exceeds the 50 MB size limit.");
