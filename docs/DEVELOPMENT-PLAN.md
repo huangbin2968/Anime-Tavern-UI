@@ -33,7 +33,9 @@
 - [x] Character-specific portrait overrides: upload expression assets per character and restore the host avatar without changing saved positions or action preferences (runtime host verification pending).
 - [x] Roll back unsaved expression selections and restore the previous portrait when host persistence fails (runtime host verification pending).
 - [x] Add privacy-safe runtime diagnostics for host recognition, persistence, native chat controls, host events, IndexedDB, file APIs, reduced-motion support, and explicit permission state (runtime host verification pending).
-- [ ] Settings center integration polish, diagnostics, backup and restore regression.
+- [x] Integrate privacy-safe runtime diagnostics and configuration backup controls in the settings center (runtime host verification pending).
+- [x] Validate restored backup image signatures, enforce the 50 MB serialized file limit, and roll back partially restored assets on failure.
+- [ ] Settings center integration polish and full backup/restore regression.
 - [ ] Real TauriTavern desktop/mobile regression tests.
 
 ## V1.1 — Full customization
