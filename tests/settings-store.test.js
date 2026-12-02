@@ -74,3 +74,15 @@ test("normalizes unsupported chat presentation values to bubble mode", async () 
   const settings = await store.load();
   assert.equal(settings.ui.chatMode, "bubble");
 });
+
+
+test("persists supported visual novel scenes and rejects unknown scene ids", async () => {
+  const context = {
+    extensionSettings: { "anime-tavern-ui": { ui: { scene: "forest" } } },
+    saveSettingsDebounced() {},
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  assert.equal((await store.load()).ui.scene, "forest");
+  await store.save({ ui: { scene: "remote-image-scene" } });
+  assert.equal((await store.load()).ui.scene, "auto");
+});
