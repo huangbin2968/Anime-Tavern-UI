@@ -1058,3 +1058,32 @@
 .atui-permission-status[data-state="saved"] { color:var(--atui-accent-strong); }
 .atui-permission-status[data-state="error"] { color:#d97777; }
 .atui-permission-row input:disabled { opacity:.55; cursor:wait; }
+
+
+/* Explicit, non-destructive settings recovery notice. */
+.atui-recovery-banner {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px 12px;
+  padding:12px 16px;
+  border-bottom:1px solid var(--atui-border);
+  background:color-mix(in srgb,#d69a43 10%,var(--atui-surface));
+}
+.atui-recovery-banner[hidden] { display:none; }
+.atui-recovery-message { flex:1 1 260px; color:var(--atui-text); font-size:12px; line-height:1.55; }
+.atui-recovery-status { flex:1 1 100%; color:var(--atui-muted); font-size:10px; overflow-wrap:anywhere; }
+.atui-recovery-button {
+  min-height:36px;
+  padding:7px 13px;
+  border:1px solid var(--atui-border);
+  border-radius:999px;
+  color:var(--atui-text);
+  background:var(--atui-surface-raised);
+  cursor:pointer;
+}
+.atui-recovery-button:disabled { opacity:.6; cursor:wait; }
+@media (max-width:620px) {
+  .atui-recovery-banner { padding:10px 12px; }
+  .atui-recovery-button { width:100%; min-height:40px; }
+}
