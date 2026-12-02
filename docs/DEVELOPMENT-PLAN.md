@@ -21,6 +21,7 @@
 - [x] Opt-in live character list and current chat text adapter.
 - [x] Native host chat controls and full visual message rendering foundation (runtime host verification pending).
 - [x] Theme profile import/export with format validation and persistence (runtime host verification pending).
+- [x] Theme-token driven chat message visual polish: assistant/user bubble distinction, avatar framing, metadata and native action toolbar styling (runtime host verification pending).
 - [ ] Character-specific appearance overrides.
 - [ ] Settings center, diagnostics, backup and restore.
 - [ ] Real TauriTavern desktop/mobile regression tests.
