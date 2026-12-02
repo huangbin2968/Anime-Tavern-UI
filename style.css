@@ -833,3 +833,31 @@
   .atui-message { animation:none; }
   .atui-message-action { transition:none; }
 }
+
+/* Group chat speaker identity: deterministic per-character accents. */
+.atui-message.is-group-speaker .atui-message-avatar {
+  border-color:hsl(var(--atui-speaker-hue) 68% 66% / .78);
+  background:linear-gradient(145deg,
+    hsl(var(--atui-speaker-hue) 68% 66%),
+    hsl(var(--atui-speaker-hue) 48% 36%));
+}
+.atui-message.is-group-speaker .atui-message-body {
+  border-inline-start:2px solid hsl(var(--atui-speaker-hue) 68% 66% / .82);
+  background:color-mix(in srgb,
+    hsl(var(--atui-speaker-hue) 68% 66%) 7%,
+    var(--atui-message-assistant-tint,var(--atui-surface)));
+}
+.atui-message.is-group-speaker .atui-message-name {
+  color:hsl(var(--atui-speaker-hue) 68% 68%);
+}
+.atui-message.is-group-speaker .atui-message-name::before {
+  content:"";
+  display:inline-block;
+  width:6px;
+  height:6px;
+  margin:0 6px 1px 0;
+  border-radius:50%;
+  vertical-align:middle;
+  background:hsl(var(--atui-speaker-hue) 68% 66%);
+  box-shadow:0 0 8px hsl(var(--atui-speaker-hue) 68% 66% / .4);
+}
