@@ -320,6 +320,7 @@ export function mountShell({
   let permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
   const accessPanel = el("div", "atui-access-panel");
   const accessHeading = el("div", "atui-section-heading", "数据权限");
+  const accessStatus = el("small", "atui-permission-status", "角色资料与聊天正文权限分别控制，默认关闭。");
   const characterAccess = el("input");
   characterAccess.type = "checkbox";
   characterAccess.checked = settings.permissions?.characterData === true;
@@ -415,7 +416,7 @@ export function mountShell({
   diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList);
   renderDiagnostics();
 
-  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, backupPanel, diagnosticsPanel);
+  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, accessStatus, backupPanel, diagnosticsPanel);
 
   const themeEditor = el("section", "atui-theme-editor");
   themeEditor.append(el("div", "atui-section-heading", "主题外观自定义"));
@@ -1277,12 +1278,34 @@ export function mountShell({
     }
   });
   search.addEventListener("input", renderCharacters);
-  characterAccess.addEventListener("change", () => {
-    onPermissionsChange?.({ ...permissions, characterData: characterAccess.checked });
-  });
-  chatAccess.addEventListener("change", () => {
-    onPermissionsChange?.({ ...permissions, chatContent: chatAccess.checked });
-  });
+  const updatePermission = async (key, checkbox) => {
+    const previous = permissions;
+    const next = { ...previous, [key]: checkbox.checked };
+    permissions = next;
+    characterAccess.disabled = true;
+    chatAccess.disabled = true;
+    accessStatus.textContent = "正在保存权限设置…";
+    accessStatus.dataset.state = "saving";
+    renderDiagnostics();
+    try {
+      const saved = await onPermissionsChange?.(next);
+      if (saved === false) throw new Error("权限设置未能保存。");
+      accessStatus.textContent = "权限设置已保存。";
+      accessStatus.dataset.state = "saved";
+    } catch (error) {
+      permissions = previous;
+      characterAccess.checked = previous.characterData === true;
+      chatAccess.checked = previous.chatContent === true;
+      accessStatus.textContent = error?.message || "保存失败，已恢复原权限设置。";
+      accessStatus.dataset.state = "error";
+      renderDiagnostics();
+    } finally {
+      characterAccess.disabled = false;
+      chatAccess.disabled = false;
+    }
+  };
+  characterAccess.addEventListener("change", () => updatePermission("characterData", characterAccess));
+  chatAccess.addEventListener("change", () => updatePermission("chatContent", chatAccess));
   for (const button of mobileNav.querySelectorAll("[data-target]")) {
     button.addEventListener("click", () => {
       root.dataset.mobileView = button.dataset.target;
