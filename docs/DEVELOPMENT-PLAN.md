@@ -32,7 +32,8 @@
 - [x] Harden scene crossfade completion: ignore bubbled child animations, handle rapid scene changes, roll back failed saves, and respect reduced-motion settings (runtime host verification pending).
 - [x] Character-specific portrait overrides: upload expression assets per character and restore the host avatar without changing saved positions or action preferences (runtime host verification pending).
 - [x] Roll back unsaved expression selections and restore the previous portrait when host persistence fails (runtime host verification pending).
-- [ ] Settings center, diagnostics, backup and restore.
+- [x] Add privacy-safe runtime diagnostics for host recognition, persistence, native chat controls, host events, IndexedDB, file APIs, reduced-motion support, and explicit permission state (runtime host verification pending).
+- [ ] Settings center integration polish, diagnostics, backup and restore regression.
 - [ ] Real TauriTavern desktop/mobile regression tests.
 
 ## V1.1 — Full customization
