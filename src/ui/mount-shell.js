@@ -568,7 +568,16 @@ export function mountShell({
   });
   themeProfilePanel.append(themeProfileHeading, exportThemeProfile, importThemeProfile, themeProfileInput, themeProfileStatus);
   themeEditor.append(themeProfilePanel);
-  inspector.append(themeEditor);
+  inspector.append(
+    infoTitle,
+    profileArt,
+    profileName,
+    profileSubtitle,
+    infoDivider,
+    infoNote,
+    accessPanel,
+    themeEditor,
+  );
 
   const mobileNav = el("nav", "atui-mobile-nav");
   for (const [id, label, icon] of [
