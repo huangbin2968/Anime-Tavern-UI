@@ -442,3 +442,33 @@ test("does not replace damaged settings if the quarantine save fails", async () 
   assert.equal(context.extensionSettings["anime-tavern-ui-quarantine"], priorQuarantine);
   assert.equal(store.getRecoveryState().available, true);
 });
+
+
+test("loads quarantined settings so their asset references can be protected", async () => {
+  const quarantined = {
+    format: "anime-tavern-ui-settings-quarantine",
+    version: 1,
+    savedAt: "2026-12-02T00:00:00.000Z",
+    value: { ui: { portrait: "asset://quarantined-portrait" } },
+  };
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui-quarantine": quarantined,
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  assert.deepEqual(await store.loadQuarantinedSettings(), quarantined.value);
+});
+
+test("returns null when no quarantined settings exist", async () => {
+  const store = createSettingsStore({ kind: "sillytavern", context: { extensionSettings: {} } });
+  assert.equal(await store.loadQuarantinedSettings(), null);
+});
+
+test("fails closed when a stored quarantine record is malformed", async () => {
+  const store = createSettingsStore({
+    kind: "sillytavern",
+    context: { extensionSettings: { "anime-tavern-ui-quarantine": { value: {} } } },
+  });
+  await assert.rejects(store.loadQuarantinedSettings(), /quarantine is invalid/);
+});
