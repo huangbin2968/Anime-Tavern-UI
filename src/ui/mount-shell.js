@@ -317,6 +317,7 @@ export function mountShell({
   const profileSubtitle = el("p", "atui-profile-subtitle", "角色资料会随当前聊天更新");
   const infoDivider = el("div", "atui-info-divider");
   const infoNote = el("div", "atui-info-note", "只在你明确授权后读取对应数据，不修改角色卡或聊天记录。");
+  let permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
   const accessPanel = el("div", "atui-access-panel");
   const accessHeading = el("div", "atui-section-heading", "数据权限");
   const characterAccess = el("input");
@@ -604,7 +605,6 @@ export function mountShell({
   novelStage.hidden = chatMode !== "novel";
   modeToggle.textContent = chatMode === "novel" ? "切换气泡模式" : "切换视觉小说模式";
   modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
-  let permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
   let selectedCharacterId = snapshot.activeCharacterId ?? null;
 
   function renderCharacters() {
