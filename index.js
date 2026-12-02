@@ -47,7 +47,7 @@ export async function onActivate() {
         }
         throw error;
       }
-      try { await removeUnreferencedAssets(migratedRuntime.settings, assetStore); }
+      try { await removeUnreferencedAssets(migratedRuntime.settings, assetStore, dataUrlCache); }
       catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
