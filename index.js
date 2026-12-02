@@ -8,6 +8,7 @@ import { invokeNativeMessageAction } from "./src/host/native-message-actions.js"
 
 let mounted = null;
 let revokeAssetUrls = null;
+let activeAssetStore = null;
 
 export async function onActivate() {
   if (mounted) return;
@@ -16,10 +17,16 @@ export async function onActivate() {
     const store = createSettingsStore(host);
     let settings = await store.load();
     const assetStore = createAssetStore();
+    activeAssetStore = assetStore;
     const migrated = await migrateInlineImages(settings, assetStore);
     if (migrated.created.length) {
-      await store.save(migrated.settings);
-      settings = migrated.settings;
+      try {
+        await store.save(migrated.settings);
+        settings = migrated.settings;
+      } catch (error) {
+        await Promise.allSettled(migrated.created.map((id) => assetStore.delete(id)));
+        throw error;
+      }
     }
     try { await removeUnreferencedAssets(settings, assetStore); }
     catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
@@ -106,6 +113,8 @@ export function onDisable() {
   mounted = null;
   revokeAssetUrls?.();
   revokeAssetUrls = null;
+  void activeAssetStore?.close?.();
+  activeAssetStore = null;
 }
 
 // Third-party manifests load this file as an ES module; custom manifest hook
