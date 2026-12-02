@@ -1,7 +1,7 @@
 import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents } from "./src/host/host-adapter.js";
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { createAssetStore } from "./src/storage/asset-store.js";
-import { dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages } from "./src/storage/asset-settings.js";
+import { dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages, removeUnreferencedAssets } from "./src/storage/asset-settings.js";
 import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
 import { invokeNativeMessageAction } from "./src/host/native-message-actions.js";
@@ -21,6 +21,8 @@ export async function onActivate() {
       await store.save(migrated.settings);
       settings = migrated.settings;
     }
+    try { await removeUnreferencedAssets(settings, assetStore); }
+    catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     const hydrated = await hydrateAssetUrls(settings, assetStore);
     settings = hydrated.settings;
     revokeAssetUrls = hydrated.revoke;
@@ -28,7 +30,18 @@ export async function onActivate() {
     const persistSettings = async () => {
       const durableSettings = dehydrateAssetUrls(settings, hydrated.urlToReference);
       const migratedRuntime = await migrateInlineImages(durableSettings, assetStore, dataUrlCache);
-      await store.save(migratedRuntime.settings);
+      try {
+        await store.save(migratedRuntime.settings);
+      } catch (error) {
+        await Promise.allSettled(migratedRuntime.created.map((id) => assetStore.delete(id)));
+        const createdReferences = new Set(migratedRuntime.created.map((id) => `asset://${id}`));
+        for (const [dataUrl, reference] of dataUrlCache) {
+          if (createdReferences.has(reference)) dataUrlCache.delete(dataUrl);
+        }
+        throw error;
+      }
+      try { await removeUnreferencedAssets(migratedRuntime.settings, assetStore); }
+      catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
 
