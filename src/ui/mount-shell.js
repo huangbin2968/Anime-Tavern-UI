@@ -120,6 +120,7 @@ export function mountShell({
   const novelStage = el("section", "atui-novel-stage");
   const portraitSettings = settings.ui?.characterPortraits ?? {};
   const positionSettings = settings.ui?.characterPositions ?? {};
+  const actionSettings = settings.ui?.characterActions ?? {};
   const sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
   const applySceneBackground = (scene) => {
     const source = sceneBackgrounds[scene];
@@ -392,7 +393,9 @@ export function mountShell({
     const activeExpression = portraitProfile.activeExpression || "normal";
     const portraitUrl = portraitProfile.expressions?.[activeExpression] || portraitProfile.src || currentSpeaker.avatar;
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
+    const currentAction = ["idle", "speaking", "enter", "exit"].includes(actionSettings[currentSpeaker.name]) ? actionSettings[currentSpeaker.name] : "idle";
     novelCharacter.dataset.position = currentPosition;
+    novelCharacter.dataset.action = currentAction;
     novelCharacter.replaceChildren();
     if (portraitUrl && (portraitUrl.startsWith("data:image/") || portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
@@ -441,7 +444,21 @@ export function mountShell({
       } else {
         novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
       }
-      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
+    });
+    const actionSelect = el("select", "atui-novel-action-select");
+    actionSelect.setAttribute("aria-label", "角色动作状态");
+    const actionOptions = [["idle", "待机"], ["speaking", "说话"], ["enter", "登场"], ["exit", "退场"]];
+    for (const [value, label] of actionOptions) {
+      const option = el("option", "", label);
+      option.value = value;
+      actionSelect.append(option);
+    }
+    actionSelect.value = currentAction;
+    actionSelect.addEventListener("change", () => {
+      actionSettings[currentSpeaker.name] = actionSelect.value;
+      novelCharacter.dataset.action = actionSelect.value;
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
     });
     const positionSelect = el("select", "atui-novel-position-select");
     positionSelect.setAttribute("aria-label", "角色站位");
@@ -483,7 +500,7 @@ export function mountShell({
       onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
       portraitInput.value = "";
     });
-    novelTools.append(portraitLabel, expressionSelect, positionSelect);
+    novelTools.append(portraitLabel, expressionSelect, actionSelect, positionSelect);
     const castBar = novelStage.querySelector(".atui-novel-cast");
     castBar.replaceChildren();
     for (const member of cast) {
@@ -519,7 +536,9 @@ export function mountShell({
         const selectedExpression = selectedProfile.activeExpression || "normal";
         const selectedPortrait = selectedProfile.expressions?.[selectedExpression] || selectedProfile.src || member.avatar || "";
         const selectedPosition = positionSettings[member.name] || "center";
+        const selectedAction = ["idle", "speaking", "enter", "exit"].includes(actionSettings[member.name]) ? actionSettings[member.name] : "idle";
         novelCharacter.dataset.position = selectedPosition;
+        novelCharacter.dataset.action = selectedAction;
         novelCharacter.replaceChildren();
         if (selectedPortrait && (selectedPortrait.startsWith("data:image/") || selectedPortrait.startsWith("/") || selectedPortrait.startsWith("http://") || selectedPortrait.startsWith("https://"))) {
           const portrait = el("img", "atui-novel-character-image");
@@ -535,6 +554,7 @@ export function mountShell({
           novelCharacter.textContent = [...member.name].slice(0, 1).join("");
         }
         positionSelect.value = selectedPosition;
+        actionSelect.value = selectedAction;
         expressionSelect.value = selectedExpression;
         const speakerMessage = [...list].reverse().find((message) => message.isAssistant && message.name?.trim().toLocaleLowerCase() === member.name.trim().toLocaleLowerCase() && message.text);
         novelText.replaceChildren(renderMarkdown(speakerMessage?.text || "这名角色暂时没有可展示的消息。"));
