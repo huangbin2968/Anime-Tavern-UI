@@ -14,11 +14,31 @@ function imageBlob(type) {
 
 function memoryDatabase() {
   const records = new Map();
+  const trash = new Map();
   return {
     async put(record) { records.set(record.id, record); },
     async get(id) { return records.get(id) ?? null; },
     async delete(id) { records.delete(id); },
     async list() { return [...records.values()]; },
+    async moveToTrash(id, trashedAt) {
+      const record = records.get(id);
+      if (!record) throw new Error("Asset no longer exists");
+      if (trash.has(id)) throw new Error("Asset already in recycle bin");
+      trash.set(id, { ...record, trashedAt });
+      records.delete(id);
+      return true;
+    },
+    async listTrash() { return [...trash.values()]; },
+    async restoreFromTrash(id) {
+      const record = trash.get(id);
+      if (!record) return false;
+      if (records.has(id)) throw new Error("Asset identifier conflict");
+      const { trashedAt, ...restored } = record;
+      records.set(id, restored);
+      trash.delete(id);
+      return true;
+    },
+    async purgeFromTrash(id) { trash.delete(id); return true; },
   };
 }
 
@@ -63,4 +83,40 @@ test("checks image file signatures rather than trusting the MIME label", async (
     validateImageContent(new Blob(["not really a png"], { type: "image/png" })),
     /does not match/,
   );
+});
+
+
+test("moves an asset into the recycle bin and restores its original blob", async () => {
+  const database = memoryDatabase();
+  const store = createAssetStore({ database, idFactory: () => "asset-trash-test" });
+  const file = imageBlob("image/png");
+  await store.put(file);
+  assert.equal(await store.moveToTrash("asset-trash-test", 12345), true);
+  assert.equal(await store.get("asset-trash-test"), null);
+  const [trashed] = await store.listTrash();
+  assert.equal(trashed.trashedAt, 12345);
+  assert.equal(trashed.blob, file);
+  assert.equal(await store.restoreFromTrash("asset-trash-test"), true);
+  assert.equal((await store.get("asset-trash-test")).blob, file);
+  assert.deepEqual(await store.listTrash(), []);
+});
+
+test("prevents recycle-bin restore from overwriting an existing asset", async () => {
+  const database = memoryDatabase();
+  const store = createAssetStore({ database, idFactory: () => "asset-conflict" });
+  await store.put(imageBlob("image/png"));
+  await store.moveToTrash("asset-conflict", 123);
+  await database.put({ id: "asset-conflict", blob: imageBlob("image/gif") });
+  await assert.rejects(store.restoreFromTrash("asset-conflict"), /already exists/);
+  assert.equal((await store.listTrash()).length, 1);
+});
+
+test("permanent deletion removes only the recycle-bin copy", async () => {
+  const database = memoryDatabase();
+  const store = createAssetStore({ database, idFactory: () => "asset-purge" });
+  await store.put(imageBlob("image/webp"));
+  await store.moveToTrash("asset-purge", 456);
+  assert.equal(await store.purgeFromTrash("asset-purge"), true);
+  assert.deepEqual(await store.listTrash(), []);
+  assert.equal(await store.get("asset-purge"), null);
 });
