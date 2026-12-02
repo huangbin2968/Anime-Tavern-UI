@@ -261,8 +261,19 @@ export function mountShell({
       if (message.isSystem) continue;
       const isUser = message.isUser;
       const article = el("article", `atui-message ${isUser ? "user" : "assistant"}`);
-      if (!isUser) article.append(el("span", "atui-message-avatar",
-        [...(message.name || snapshot.activeName || "✦")].slice(0, 1).join("")));
+      if (!isUser) {
+        const avatar = el("span", "atui-message-avatar",
+          [...(message.name || snapshot.activeName || "✦")].slice(0, 1).join(""));
+        if (message.avatar && (message.avatar.startsWith("/") || message.avatar.startsWith("http://") || message.avatar.startsWith("https://"))) {
+          const image = el("img", "atui-avatar-image");
+          image.src = message.avatar;
+          image.alt = "";
+          image.loading = "lazy";
+          image.addEventListener("error", () => image.remove(), { once: true });
+          avatar.replaceChildren(image);
+        }
+        article.append(avatar);
+      }
       const body = el("div", "atui-message-body");
       body.append(
         el("strong", "atui-message-name", isUser ? (snapshot.userName || "你") : (message.name || snapshot.activeName || "角色")),
