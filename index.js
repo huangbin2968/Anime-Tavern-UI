@@ -10,9 +10,9 @@ import { invokeNativeMessageAction } from "./src/host/native-message-actions.js"
 let mounted = null;
 let revokeAssetUrls = null;
 let activeAssetStore = null;
+let activationPromise = null;
 
-export async function onActivate() {
-  if (mounted) return;
+async function activateOnce() {
   try {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
@@ -113,12 +113,24 @@ export async function onActivate() {
         catch (error) { console.error("[Anime Tavern UI] could not save scene backgrounds.", error); return false; }
       },
       onSceneChange: async (scene) => {
+        const previous = settings.ui?.scene;
         settings.ui = { ...settings.ui, scene };
-        await persistSettings();
+        try { await persistSettings(); }
+        catch (error) {
+          settings.ui = { ...settings.ui, scene: previous };
+          console.error("[Anime Tavern UI] could not save scene selection.", error);
+          return false;
+        }
       },
       onChatModeChange: async (chatMode) => {
+        const previous = settings.ui?.chatMode;
         settings.ui = { ...settings.ui, chatMode };
-        await persistSettings();
+        try { await persistSettings(); }
+        catch (error) {
+          settings.ui = { ...settings.ui, chatMode: previous };
+          console.error("[Anime Tavern UI] could not save chat mode.", error);
+          return false;
+        }
       },
       onThemeCustomizationChange: async (themeOverrides) => {
         const previous = settings.ui?.themeOverrides;
@@ -131,8 +143,14 @@ export async function onActivate() {
         }
       },
       onThemeChange: async (activeTheme) => {
+        const previous = settings.activeTheme;
         settings.activeTheme = activeTheme;
-        await persistSettings();
+        try { await persistSettings(); }
+        catch (error) {
+          settings.activeTheme = previous;
+          console.error("[Anime Tavern UI] could not save active theme.", error);
+          return false;
+        }
       },
     });
 
@@ -150,6 +168,13 @@ export async function onActivate() {
   }
 }
 
+export async function onActivate() {
+  if (mounted) return;
+  if (activationPromise) return activationPromise;
+  activationPromise = activateOnce().finally(() => { activationPromise = null; });
+  return activationPromise;
+}
+
 export function onDisable() {
   mounted?.dispose();
   mounted = null;
@@ -162,3 +187,4 @@ export function onDisable() {
 // Third-party manifests load this file as an ES module; custom manifest hook
 // names are not part of the SillyTavern extension loader contract.
 void onActivate();
+if (typeof window !== "undefined") window.addEventListener("pagehide", onDisable, { once: true });
