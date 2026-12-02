@@ -107,7 +107,7 @@ test("prevents recycle-bin restore from overwriting an existing asset", async ()
   await store.put(imageBlob("image/png"));
   await store.moveToTrash("asset-conflict", 123);
   await database.put({ id: "asset-conflict", blob: imageBlob("image/gif") });
-  await assert.rejects(store.restoreFromTrash("asset-conflict"), /already exists/);
+  await assert.rejects(store.restoreFromTrash("asset-conflict"), /identifier conflict/);
   assert.equal((await store.listTrash()).length, 1);
 });
 
