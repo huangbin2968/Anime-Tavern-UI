@@ -1328,8 +1328,11 @@ export function mountShell({
     sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
     themeOverrides = normalizeThemeOverrides(settings.ui?.themeOverrides);
     permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
-    characterAccess.checked = permissions.characterData;
-    chatAccess.checked = permissions.chatContent;
+    characterAccess.checked = permissions.characterData === true;
+    chatAccess.checked = permissions.chatContent === true;
+    accessStatus.textContent = "备份已恢复；角色资料与聊天正文权限保持关闭，需要时请重新授权。";
+    accessStatus.dataset.state = "saved";
+    renderDiagnostics();
     sceneSelect.value = ["auto", "night", "forest", "library", "sky"].includes(settings.ui?.scene) ? settings.ui.scene : "auto";
     novelStage.dataset.scene = sceneSelect.value;
     applySceneBackground(sceneSelect.value);
