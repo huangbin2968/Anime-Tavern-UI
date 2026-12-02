@@ -107,10 +107,11 @@ export function readHostSnapshot(host, {
     : null;
 
   const sourceMessages = allowChat && Array.isArray(context.chat) ? context.chat : [];
-  const characterByName = new Map(characters.map((character) => [character.name, character]));
+  const normalizeSpeakerName = (value) => toText(value).trim().toLocaleLowerCase();
+  const characterByName = new Map(characters.map((character) => [normalizeSpeakerName(character.name), character]));
   const messages = sourceMessages.slice(-Math.max(1, messageLimit)).map((message, index) => {
     const name = toText(message?.name);
-    const senderCharacter = !message?.is_user ? characterByName.get(name) : null;
+    const senderCharacter = !message?.is_user ? characterByName.get(normalizeSpeakerName(name)) : null;
     return {
     id: sourceMessages.length - Math.min(sourceMessages.length, messageLimit) + index,
     name,
