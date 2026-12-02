@@ -7,7 +7,12 @@ test("mounts the complete inspector content, including privacy and recovery tool
   assert.match(source, /inspector\.append\([\s\S]*?infoTitle[\s\S]*?profileArt[\s\S]*?accessPanel[\s\S]*?themeEditor[\s\S]*?\);/);
   assert.match(source, /diagnosticsPanel\.append\(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList\)/);
   assert.match(source, /检查本地素材完整性/);
-  assert.match(source, /素材审计失败，未执行清理/);
+  assert.match(source, /素材审计失败，已禁止清理/);\n  assert.match(source, /素材审计失败，已禁止清理/);
+  assert.match(source, /生成删除预览/);
+  assert.match(source, /确认移入回收站/);
+  assert.match(source, /查看回收站/);
+  assert.match(source, /onRestoreAssetTrash/);
+
   assert.match(source, /backupPanel\.append\(backupHeading, exportBackup, importBackup, backupInput, backupStatus\)/);
 });
 
