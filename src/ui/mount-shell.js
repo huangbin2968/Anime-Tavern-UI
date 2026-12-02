@@ -380,7 +380,7 @@ export function mountShell({
       const restored = await onImportBackup?.(serialized);
       if (!restored || typeof restored !== "object") throw new Error("配置恢复服务不可用。");
       applyImportedSettings(restored);
-      backupStatus.textContent = "配置已恢复。";
+      backupStatus.textContent = "配置已恢复；角色资料与聊天正文权限保持关闭，需要时请重新授权。";
     } catch (error) {
       backupStatus.textContent = error?.message || "导入失败，原配置未更改。";
       console.error("[Anime Tavern UI] backup import failed.", error);
