@@ -404,17 +404,14 @@ export function mountShell({
     const previous = themeOverrides;
     themeOverrides = { colors: {}, radius: {} };
     applyTheme(themeSelect.value, root, themeOverrides);
-    for (const token of THEME_COLOR_TOKENS) {
-      themeColorInputs.get(token).value = getTheme(themeSelect.value).appearance.colors[token] || "#808080";
-    }
-    radiusInput.value = "14";
-    radiusValue.textContent = "14px";
+    updateThemePicker(themeSelect.value);
     try {
       const saved = await onThemeCustomizationChange?.(themeOverrides);
       if (saved === false) throw new Error("Theme defaults were not saved.");
     } catch (error) {
       themeOverrides = previous;
       applyTheme(themeSelect.value, root, themeOverrides);
+      updateThemePicker(themeSelect.value);
       console.error("[Anime Tavern UI] could not reset theme customization.", error);
     }
   });
