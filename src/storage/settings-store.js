@@ -1,8 +1,9 @@
 const NAMESPACE = "anime-tavern-ui";
 const SETTINGS_KEY = "settings";
+export const SETTINGS_SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: SETTINGS_SCHEMA_VERSION,
   enabled: true,
   activeTheme: "black-gold",
   ui: {
@@ -25,24 +26,60 @@ function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
 }
 
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Migrations are deliberately additive: older user settings are retained,
+ * while newly introduced fields receive safe defaults.
+ */
+export function migrateSettings(value = {}) {
+  const source = isRecord(value) ? { ...value } : {};
+  const version = Number.isInteger(source.schemaVersion) ? source.schemaVersion : 1;
+
+  if (version > SETTINGS_SCHEMA_VERSION) {
+    throw new Error(`Settings schema ${version} is newer than supported schema ${SETTINGS_SCHEMA_VERSION}.`);
+  }
+
+  let migrated = source;
+  if (version < 2) {
+    migrated = { ...migrated, schemaVersion: 2 };
+  }
+  return migrated;
+}
+
 function normalizeSettings(value = {}) {
   const defaults = cloneDefaults();
-  const source = value && typeof value === "object" ? value : {};
+  const source = migrateSettings(value);
+  const ui = isRecord(source.ui) ? source.ui : {};
+  const permissions = isRecord(source.permissions) ? source.permissions : {};
+
   return {
     ...defaults,
     ...source,
+    schemaVersion: SETTINGS_SCHEMA_VERSION,
     ui: {
       ...defaults.ui,
-      ...(source.ui ?? {}),
-      chatMode: source.ui?.chatMode === "novel" ? "novel" : "bubble",
-      scene: ["auto", "night", "forest", "library", "sky"].includes(source.ui?.scene) ? source.ui.scene : "auto",
-      characterPortraits: source.ui?.characterPortraits && typeof source.ui.characterPortraits === "object" && !Array.isArray(source.ui.characterPortraits) ? source.ui.characterPortraits : {},
-      characterPositions: source.ui?.characterPositions && typeof source.ui.characterPositions === "object" && !Array.isArray(source.ui.characterPositions) ? source.ui.characterPositions : {},
-      characterActions: source.ui?.characterActions && typeof source.ui.characterActions === "object" && !Array.isArray(source.ui.characterActions) ? source.ui.characterActions : {},
-      sceneBackgrounds: source.ui?.sceneBackgrounds && typeof source.ui.sceneBackgrounds === "object" && !Array.isArray(source.ui.sceneBackgrounds) ? source.ui.sceneBackgrounds : {},
+      ...ui,
+      chatMode: ui.chatMode === "novel" ? "novel" : "bubble",
+      scene: ["auto", "night", "forest", "library", "sky"].includes(ui.scene) ? ui.scene : "auto",
+      characterPortraits: isRecord(ui.characterPortraits) ? ui.characterPortraits : {},
+      characterPositions: isRecord(ui.characterPositions) ? ui.characterPositions : {},
+      characterActions: isRecord(ui.characterActions) ? ui.characterActions : {},
+      sceneBackgrounds: isRecord(ui.sceneBackgrounds) ? ui.sceneBackgrounds : {},
     },
-    permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
+    permissions: {
+      ...defaults.permissions,
+      ...permissions,
+      characterData: permissions.characterData === true,
+      chatContent: permissions.chatContent === true,
+    },
   };
+}
+
+function copy(value) {
+  return structuredClone(value);
 }
 
 export function createSettingsStore(host) {
@@ -50,51 +87,57 @@ export function createSettingsStore(host) {
 
   return {
     async load() {
+      let stored;
+
       if (host.kind === "tauritavern" && host.api.extension?.store) {
         const store = host.api.extension.store;
         if (typeof store.tryGetJson === "function") {
           const result = await store.tryGetJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
-          memorySettings = normalizeSettings(result?.found ? result.value : {});
-        } else {
+          stored = result?.found ? result.value : {};
+        } else if (typeof store.getJson === "function") {
           try {
-            const value = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
-            memorySettings = normalizeSettings(value);
+            stored = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
           } catch {
-            memorySettings = cloneDefaults();
+            stored = {};
           }
         }
-        return structuredClone(memorySettings);
-      }
-
-      if (host.kind === "sillytavern") {
+      } else if (host.kind === "sillytavern") {
         const context = host.context;
         context.extensionSettings ??= {};
-        context.extensionSettings[NAMESPACE] ??= cloneDefaults();
-        memorySettings = normalizeSettings(context.extensionSettings[NAMESPACE]);
-        return structuredClone(memorySettings);
+        stored = context.extensionSettings[NAMESPACE] ?? {};
       }
 
-      return structuredClone(memorySettings);
+      memorySettings = normalizeSettings(stored ?? {});
+      return copy(memorySettings);
     },
 
     async save(nextSettings) {
-      memorySettings = normalizeSettings(nextSettings);
+      // Normalize and clone before touching either memory or host persistence.
+      const candidate = normalizeSettings(nextSettings);
 
       if (host.kind === "tauritavern" && host.api.extension?.store) {
         await host.api.extension.store.setJson({
           namespace: NAMESPACE,
           key: SETTINGS_KEY,
-          value: memorySettings,
+          value: candidate,
         });
-        return;
-      }
-
-      if (host.kind === "sillytavern") {
+      } else if (host.kind === "sillytavern") {
         const context = host.context;
         context.extensionSettings ??= {};
-        context.extensionSettings[NAMESPACE] = memorySettings;
-        context.saveSettingsDebounced?.();
+        const previous = context.extensionSettings[NAMESPACE];
+        context.extensionSettings[NAMESPACE] = candidate;
+        try {
+          context.saveSettingsDebounced?.();
+        } catch (error) {
+          if (previous === undefined) delete context.extensionSettings[NAMESPACE];
+          else context.extensionSettings[NAMESPACE] = previous;
+          throw error;
+        }
       }
+
+      // A failed host write must not make the in-memory copy look committed.
+      memorySettings = candidate;
+      return copy(memorySettings);
     },
   };
 }
