@@ -381,3 +381,16 @@ test("rejects non-object stored settings instead of replacing them with defaults
   await assert.rejects(store.load(), /must be an object/);
   assert.equal(context.extensionSettings["anime-tavern-ui"], "broken-json-value");
 });
+
+
+test("propagates host settings read failures instead of treating them as empty defaults", async () => {
+  const host = {
+    kind: "tauritavern",
+    api: { extension: { store: {
+      getJson: async () => { throw new Error("host storage unavailable"); },
+    } } },
+  };
+  const store = createSettingsStore(host);
+  await assert.rejects(store.load(), /host storage unavailable/);
+  assert.equal(store.getRecoveryState().needed, false);
+});
