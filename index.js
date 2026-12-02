@@ -2,6 +2,7 @@ import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents 
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { createAssetStore } from "./src/storage/asset-store.js";
 import { auditAssetIntegrity } from "./src/storage/asset-integrity.js";
+import { inspectAssetLibrary } from "./src/storage/asset-library.js";
 import { createAssetDeletionPreview, movePreviewedAssetsToTrash, restoreTrashedAsset, permanentlyDeleteTrashedAsset } from "./src/storage/asset-recovery.js";
 import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages } from "./src/storage/asset-settings.js";
 import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/settings-backup.js";
@@ -78,6 +79,10 @@ async function activateOnce(generation) {
       host,
       settings,
       recoveryState,
+      onInspectAssetLibrary: async () => inspectAssetLibrary({
+        assetStore,
+        settings: await getAssetProtectionSettings(),
+      }),
       onAuditAssets: async () => auditAssetIntegrity(
         await getAssetProtectionSettings(),
         await assetStore.list(),
