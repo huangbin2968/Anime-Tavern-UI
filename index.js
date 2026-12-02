@@ -65,6 +65,11 @@ async function activateOnce(generation) {
       catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
+    const getAssetProtectionSettings = async () => ({
+      active: dehydrateAssetUrls(settings, hydrated.urlToReference),
+      lastKnownGood: await store.loadLastKnownGood(),
+      quarantined: await store.loadQuarantinedSettings(),
+    });
 
     if (!activationGuard.isCurrent(generation)) {
       localRevokeAssetUrls?.();
@@ -80,17 +85,17 @@ async function activateOnce(generation) {
       settings,
       recoveryState,
       onAuditAssets: async () => auditAssetIntegrity(
-        dehydrateAssetUrls(settings, hydrated.urlToReference),
+        await getAssetProtectionSettings(),
         await assetStore.list(),
       ),
       onPrepareAssetDeletion: async (selectedIds) => createAssetDeletionPreview(
-        dehydrateAssetUrls(settings, hydrated.urlToReference),
+        await getAssetProtectionSettings(),
         await assetStore.list(),
         selectedIds,
       ),
       onMoveAssetsToTrash: async (preview) => movePreviewedAssetsToTrash({
         assetStore,
-        getSettings: async () => dehydrateAssetUrls(settings, hydrated.urlToReference),
+        getSettings: getAssetProtectionSettings,
         preview,
       }),
       onListAssetTrash: async () => (await assetStore.listTrash()).map(({ id, name, type, size, createdAt, trashedAt }) => ({
