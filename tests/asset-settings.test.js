@@ -92,3 +92,13 @@ test("collects referenced asset IDs and removes only orphaned records", async ()
   assert.equal(store.records.has("keep"), true);
   assert.equal(store.records.has("orphan"), false);
 });
+
+
+test("invalidates data URL cache entries when the referenced asset is collected", async () => {
+  const store = fakeAssetStore();
+  store.records.set("old-image", { id: "old-image", blob: new Blob(["old"]) });
+  const cache = new Map([["data:image/png;base64,b2xk", "asset://old-image"]]);
+  await removeUnreferencedAssets({ ui: {} }, store, cache);
+  assert.equal(cache.size, 0);
+  assert.equal(store.records.has("old-image"), false);
+});
