@@ -26,7 +26,11 @@ function normalizeSettings(value = {}) {
   return {
     ...defaults,
     ...source,
-    ui: { ...defaults.ui, ...(source.ui ?? {}) },
+    ui: {
+      ...defaults.ui,
+      ...(source.ui ?? {}),
+      chatMode: source.ui?.chatMode === "novel" ? "novel" : "bubble",
+    },
     permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
   };
 }
