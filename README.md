@@ -18,7 +18,8 @@ A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible envi
 - Six launch themes, plus validated color and corner-radius overrides.
 - Optional, separately granted character-data and chat-content permissions.
 - Character portraits, expressions, scene backgrounds, and local IndexedDB asset storage.
-- Read-only local asset integrity audit: reports missing references, repeated references, and unreferenced asset candidates without deleting files.
+- Local asset integrity audit: reports missing references, repeated references, and unreferenced candidates; cleanup requires a fresh audit and a reviewable deletion preview.
+- Asset recycle bin: moves only confirmed orphan candidates into a separate IndexedDB store, supports per-item restore, and keeps permanent deletion behind an explicit confirmation API.
 - Portable settings backup and restore, including referenced image assets.
 - Host adapter and optional delegation to native chat controls and message actions.
 - Automated unit tests and extension package-integrity checks run in GitHub Actions.
@@ -39,7 +40,10 @@ prompts, presets, and model settings remain owned by the host.
 - A newer unsupported settings schema is a hard compatibility stop: an older snapshot is never used as fallback. Host storage read errors are also surfaced instead of being treated as empty settings.
 - When the user confirms recovery, the damaged settings are first copied to a separate quarantine record. If that quarantine write fails, the original settings are not replaced.
 - While recovery is pending, settings writes and orphan-asset cleanup are suspended.
-- The manual asset audit compares durable `asset://` references with a complete IndexedDB listing. It ignores external, blob, and inline data URLs; incomplete or ambiguous listings fail closed. The audit is read-only and does not delete orphan candidates. This preserves both the damaged configuration and assets that may still be referenced by it until the user confirms recovery.
+- The manual asset audit compares durable `asset://` references with a complete IndexedDB listing. It ignores external, blob, and inline data URLs; incomplete or ambiguous listings fail closed.
+- Asset deletion is a separate, explicit workflow. A preview is created only for selected orphan candidates after a complete audit; references and asset metadata are checked again immediately before moving. If any check fails, the operation stops.
+- Assets moved to the dedicated IndexedDB recycle-bin store retain their original blobs and metadata. Users can restore items individually. Permanent deletion is a separate API requiring an explicit confirmation flag and is not part of routine cleanup.
+- Batch move failures trigger best-effort rollback of already moved items. No automatic expiry or background purge is performed.
 - Recovery preflights referenced local assets before committing the restored settings, so missing/corrupt assets prevent the recovery write.
 
 - Recovery snapshots are a safety copy, not an automatic downgrade mechanism. A configuration declaring a newer unsupported schema is rejected rather than overwritten with an older snapshot.
