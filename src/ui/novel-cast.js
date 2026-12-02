@@ -45,3 +45,14 @@ export function assignNovelPositions(members = [], activePosition = "center", po
     return position;
   });
 }
+
+
+/** Only idle and speaking are durable character action states. */
+export function normalizeNovelAction(action) {
+  return action === "speaking" ? "speaking" : "idle";
+}
+
+/** Enter and exit are one-shot visual transitions, not persisted states. */
+export function isTransientNovelAction(action) {
+  return action === "enter" || action === "exit";
+}
