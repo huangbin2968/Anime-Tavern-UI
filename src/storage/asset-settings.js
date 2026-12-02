@@ -16,16 +16,20 @@ function dataUrlToBlob(dataUrl) {
  * Converts legacy inline images into IndexedDB records. Settings are only
  * returned after every image has been stored; callers persist the result once.
  */
-export async function migrateInlineImages(settings, assetStore) {
+export async function migrateInlineImages(settings, assetStore, dataUrlCache = new Map()) {
   const next = structuredClone(settings);
   const created = [];
 
   async function visit(value, path = []) {
     if (typeof value === "string" && value.startsWith(IMAGE_DATA_PREFIX)) {
+      const cached = dataUrlCache.get(value);
+      if (cached) return cached;
       const blob = await dataUrlToBlob(value);
       const reference = await assetStore.put(blob, { migratedFrom: path.join(".") });
       created.push(reference.id);
-      return ASSET_PREFIX + reference.id;
+      const durableReference = ASSET_PREFIX + reference.id;
+      dataUrlCache.set(value, durableReference);
+      return durableReference;
     }
     if (Array.isArray(value)) {
       const result = [];
