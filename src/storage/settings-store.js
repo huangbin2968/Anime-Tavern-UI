@@ -151,7 +151,18 @@ export function createSettingsStore(host) {
           recoveryState = { needed: true, available: false, reason: error.message };
           throw error;
         }
-        const candidate = normalizeSettings(snapshot);
+        let candidate;
+        try {
+          candidate = normalizeSettings(snapshot);
+        } catch (snapshotError) {
+          recoveryState = {
+            needed: true,
+            available: false,
+            reason: error.message,
+            snapshotError: snapshotError.message,
+          };
+          throw error;
+        }
         memorySettings = candidate;
         recoveryState = { needed: true, available: true, reason: error.message };
         return copy(memorySettings);
