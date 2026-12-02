@@ -57,12 +57,12 @@ export async function onActivate() {
       onPortraitSettingsChange: async ({ characterPortraits, characterPositions, characterActions }) => {
         settings.ui = { ...settings.ui, characterPortraits, characterPositions, characterActions };
         try { await persistSettings(); }
-        catch (error) { console.error("[Anime Tavern UI] could not save portrait settings.", error); throw error; }
+        catch (error) { console.error("[Anime Tavern UI] could not save portrait settings.", error); return false; }
       },
       onSceneBackgroundChange: async (sceneBackgrounds) => {
         settings.ui = { ...settings.ui, sceneBackgrounds };
         try { await persistSettings(); }
-        catch (error) { console.error("[Anime Tavern UI] could not save scene backgrounds.", error); throw error; }
+        catch (error) { console.error("[Anime Tavern UI] could not save scene backgrounds.", error); return false; }
       },
       onSceneChange: async (scene) => {
         settings.ui = { ...settings.ui, scene };
