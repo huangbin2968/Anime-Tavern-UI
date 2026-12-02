@@ -25,6 +25,7 @@
 - [x] Group chat speaker identity: stable per-speaker accent colors across message avatar, name and bubble (runtime host verification pending).
 - [x] Visual-novel dialogue stays synchronized with the focused cast member when other speakers send new messages (runtime host verification pending).
 - [x] Preserve a manually focused speaker in the visible cast when newer speakers would otherwise push them out (runtime host verification pending).
+- [x] Coordinate incoming portrait transitions with outgoing character departures; honor reduced-motion preferences (runtime host verification pending).
 - [ ] Character-specific appearance overrides.
 - [ ] Settings center, diagnostics, backup and restore.
 - [ ] Real TauriTavern desktop/mobile regression tests.
