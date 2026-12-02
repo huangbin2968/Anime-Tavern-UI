@@ -861,3 +861,22 @@
   background:hsl(var(--atui-speaker-hue) 68% 66%);
   box-shadow:0 0 8px hsl(var(--atui-speaker-hue) 68% 66% / .4);
 }
+
+
+/* Coordinate incoming portrait motion with the outgoing character layer. */
+.atui-novel-character.is-switching[data-action] {
+  animation:atui-character-switch-in .42s cubic-bezier(.2,.78,.24,1) both;
+  transform-origin:center bottom;
+}
+@keyframes atui-character-switch-in {
+  from { opacity:0; translate:28px 0; scale:.965; filter:blur(2px); }
+  72% { opacity:1; filter:blur(0); }
+  to { opacity:1; translate:0 0; scale:1; filter:blur(0); }
+}
+.atui-novel-dialogue {
+  transition:opacity .16s ease,translate .16s ease;
+}
+@media (prefers-reduced-motion:reduce) {
+  .atui-novel-character.is-switching[data-action],
+  .atui-novel-dialogue { animation:none !important; transition:none !important; }
+}
