@@ -14,11 +14,29 @@ function getMessageId(element) {
     ?? element?.getAttribute?.("data-message-id");
 }
 
+function isUsableNativeControl(button) {
+  if (!button || button.disabled || button.hidden) return false;
+  if (button.getAttribute?.("aria-disabled") === "true") return false;
+  if (button.isConnected === false) return false;
+  return typeof button.click === "function";
+}
+
+function findMatchingControls(message, selector) {
+  if (typeof message.querySelectorAll === "function") {
+    return [...message.querySelectorAll(selector)];
+  }
+  const fallback = message.querySelector?.(selector);
+  return fallback ? [fallback] : [];
+}
+
 export function findNativeMessageElement(doc, messageId) {
   if (!doc?.querySelectorAll || messageId === null || messageId === undefined) return null;
   const wanted = String(messageId);
   return [...doc.querySelectorAll(".mes, [data-message-id], [data-mesid]")].find(
-    (element) => String(getMessageId(element)) === wanted,
+    (element) => {
+      const id = getMessageId(element);
+      return id !== null && id !== undefined && String(id) === wanted;
+    },
   ) ?? null;
 }
 
@@ -28,8 +46,8 @@ export function findNativeMessageAction(doc, messageId, action) {
   const message = findNativeMessageElement(doc, messageId);
   if (!message?.querySelector) return null;
   for (const selector of selectors) {
-    const button = message.querySelector(selector);
-    if (button && !button.disabled) return button;
+    const button = findMatchingControls(message, selector).find(isUsableNativeControl);
+    if (button) return button;
   }
   return null;
 }
@@ -38,8 +56,12 @@ export function findNativeMessageAction(doc, messageId, action) {
 export function invokeNativeMessageAction(messageId, action, doc = globalThis.document) {
   const button = findNativeMessageAction(doc, messageId, action);
   if (!button) return false;
-  button.click();
-  return true;
+  try {
+    button.click();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function getNativeMessageActionAvailability(messageId, doc = globalThis.document) {
