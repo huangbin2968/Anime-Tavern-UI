@@ -249,6 +249,27 @@ export function createSettingsStore(host) {
       return snapshot ? readSettingsSnapshot(snapshot) : null;
     },
 
+    async loadQuarantinedSettings() {
+      let quarantine;
+      if (host.kind === "tauritavern" && host.api.extension?.store) {
+        const store = host.api.extension.store;
+        if (typeof store.tryGetJson === "function") {
+          const result = await store.tryGetJson({ namespace: NAMESPACE, key: QUARANTINE_KEY });
+          quarantine = result?.found ? result.value : null;
+        } else if (typeof store.getJson === "function") {
+          quarantine = await store.getJson({ namespace: NAMESPACE, key: QUARANTINE_KEY });
+        }
+      } else if (host.kind === "sillytavern") {
+        quarantine = host.context.extensionSettings?.[QUARANTINE_NAMESPACE] ?? null;
+      }
+      if (quarantine == null) return null;
+      if (quarantine.format !== "anime-tavern-ui-settings-quarantine"
+        || quarantine.version !== 1 || !Object.hasOwn(quarantine, "value")) {
+        throw new TypeError("Stored settings quarantine is invalid; asset cleanup must stop.");
+      }
+      return copy(quarantine.value);
+    },
+
     async save(nextSettings) {
       if (recoveryState?.needed) {
         throw new Error("Settings recovery requires explicit confirmation before saving changes.");
