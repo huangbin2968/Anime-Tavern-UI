@@ -18,3 +18,19 @@ test("initializes privacy state before the first diagnostics render", async () =
   assert.notEqual(firstDiagnosticsRender, -1);
   assert.ok(declaration < firstDiagnosticsRender);
 });
+
+
+test("permission controls expose save feedback and roll back failed changes", async () => {
+  const source = await readFile(new URL("../src/ui/mount-shell.js", import.meta.url), "utf8");
+  assert.match(source, /const updatePermission = async \(key, checkbox\)/);
+  assert.match(source, /accessStatus\.textContent = "正在保存权限设置…"/);
+  assert.match(source, /if \(saved === false\) throw new Error\("权限设置未能保存。"\)/);
+  assert.match(source, /permissions = previous;[\s\S]*?characterAccess\.checked = previous\.characterData === true/);
+  assert.match(source, /accessStatus\.dataset\.state = "saved"/);
+});
+
+test("permission persistence reports success and failure to the settings panel", async () => {
+  const source = await readFile(new URL("../index.js", import.meta.url), "utf8");
+  assert.match(source, /mounted\?\.update\(getSnapshot\(\)\);\s*return true/);
+  assert.match(source, /mounted\?\.update\(getSnapshot\(\)\);\s*return false/);
+});
