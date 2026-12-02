@@ -698,9 +698,10 @@ export function mountShell({
     } else {
       backToLatest.hidden = false;
     }
-    const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
-    const cast = selectNovelCast(list, snapshot.activeCharacter, 3);
-    const lastSpeaker = cast.at(-1) ?? {
+    const latestCharacterMessage = [...list].reverse().find((message) =>
+      message.isAssistant && typeof message.text === "string" && message.text.trim()
+    );
+    const lastSpeaker = {
       name: latestCharacterMessage?.name || snapshot.activeName || "角色",
       avatar: latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "",
     };
@@ -714,7 +715,11 @@ export function mountShell({
     }
     if (latestMessageKey) novelStage.dataset.lastCharacterMessageKey = latestMessageKey;
     const focusedSpeakerName = novelStage.dataset.focusedSpeaker || lastSpeaker.name;
-    const currentSpeaker = cast.find((member) => member.name === focusedSpeakerName) || lastSpeaker;
+    const cast = selectNovelCast(list, snapshot.activeCharacter, 3, focusedSpeakerName);
+    const focusedSpeakerKey = focusedSpeakerName.trim().toLocaleLowerCase();
+    const currentSpeaker = cast.find((member) =>
+      member.name.trim().toLocaleLowerCase() === focusedSpeakerKey
+    ) || lastSpeaker;
     novelStage.dataset.focusedSpeaker = currentSpeaker.name;
     novelName.textContent = currentSpeaker.name;
     const focusedSpeakerMessage = findLatestSpeakerMessage(list, currentSpeaker.name);
