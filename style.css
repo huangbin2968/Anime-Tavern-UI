@@ -256,3 +256,20 @@
   .atui-message-actions { gap:4px; }
   .atui-message-action { min-height:32px; padding:5px 8px; }
 }
+
+
+/* Visual-novel character portrait */
+.atui-novel-character { overflow:hidden; }
+.atui-novel-character-image {
+  display:block; width:100%; height:100%; object-fit:contain; object-position:center bottom;
+  filter:drop-shadow(0 12px 24px rgba(0,0,0,.28));
+}
+.atui-novel-character:has(.atui-novel-character-image) {
+  width:min(48vw,360px); height:min(52vh,430px); border:0; border-radius:0;
+  background:transparent; box-shadow:none;
+}
+@media (max-width:620px) {
+  .atui-novel-character:has(.atui-novel-character-image) {
+    width:min(68vw,280px); height:min(40vh,320px);
+  }
+}
