@@ -130,10 +130,7 @@ export async function openAssetDatabase(indexedDBImpl = globalThis.indexedDB) {
         const trashRequest = trash.get(id);
         trashRequest.onsuccess = () => {
           const record = trashRequest.result;
-          if (!record) {
-            tx.abort();
-            return;
-          }
+          if (!record) return;
           const assetRequest = assets.get(id);
           assetRequest.onsuccess = () => {
             if (assetRequest.result) {
