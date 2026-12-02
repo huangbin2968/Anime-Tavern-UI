@@ -1,5 +1,5 @@
 import { collectAssetReferences } from "./asset-settings.js";
-import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from "./asset-store.js";
+import { IMAGE_MIME_TYPES, MAX_IMAGE_BYTES, validateImageContent } from "./asset-store.js";
 
 const BACKUP_FORMAT = "anime-tavern-ui-backup";
 const BACKUP_VERSION = 1;
@@ -57,18 +57,25 @@ export async function createSettingsBackup(settings, assetStore) {
     });
   }
 
-  return JSON.stringify({
+  const serialized = JSON.stringify({
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     settings: structuredClone(settings),
     assets,
   });
+  if (new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
+    throw new RangeError("Backup exceeds the 50 MB file size limit.");
+  }
+  return serialized;
 }
 
 export async function restoreSettingsBackup(serialized, assetStore) {
   if (typeof serialized !== "string" || serialized.length > MAX_BACKUP_BYTES * 1.5) {
     throw new RangeError("Backup file is invalid or exceeds the 50 MB size limit.");
+  }
+  if (new TextEncoder().encode(serialized).byteLength > MAX_BACKUP_BYTES) {
+    throw new RangeError("Backup file exceeds the 50 MB size limit.");
   }
   const backup = JSON.parse(serialized);
   if (!isRecord(backup) || backup.format !== BACKUP_FORMAT || backup.formatVersion !== BACKUP_VERSION) {
@@ -103,6 +110,7 @@ export async function restoreSettingsBackup(serialized, assetStore) {
     for (const id of referencedIds) {
       const asset = payloads.get(id);
       const blob = new Blob([asset.bytes], { type: asset.type });
+      await validateImageContent(blob);
       const reference = await assetStore.put(blob, { name: asset.name, restoredFrom: id });
       idMap.set(id, reference.id);
       created.push(reference.id);
