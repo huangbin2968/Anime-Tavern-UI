@@ -471,7 +471,7 @@ export function mountShell({
     positionSelect.addEventListener("change", () => {
       positionSettings[currentSpeaker.name] = positionSelect.value;
       novelCharacter.dataset.position = positionSelect.value;
-      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
     });
     portraitInput.addEventListener("change", async () => {
       const file = portraitInput.files?.[0];
@@ -497,7 +497,7 @@ export function mountShell({
       image.src = dataUrl;
       image.alt = currentSpeaker.name;
       novelCharacter.replaceChildren(image);
-      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
       portraitInput.value = "";
     });
     novelTools.append(portraitLabel, expressionSelect, actionSelect, positionSelect);
