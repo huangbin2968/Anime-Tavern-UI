@@ -34,3 +34,16 @@ test("permission persistence reports success and failure to the settings panel",
   assert.match(source, /mounted\?\.update\(getSnapshot\(\)\);\s*return true/);
   assert.match(source, /mounted\?\.update\(getSnapshot\(\)\);\s*return false/);
 });
+
+
+test("backup restore synchronizes permission controls, status, and privacy diagnostics", async () => {
+  const source = await readFile(new URL("../src/ui/mount-shell.js", import.meta.url), "utf8");
+  const applyStart = source.indexOf("function applyImportedSettings(nextSettings)");
+  const applyEnd = source.indexOf("\n  return {", applyStart);
+  const apply = source.slice(applyStart, applyEnd);
+  assert.match(apply, /permissions = \{ characterData: false, chatContent: false, \[\.\.\.\(settings\.permissions \?\? \{\}\)\] \}/);
+  assert.match(apply, /characterAccess\.checked = permissions\.characterData === true/);
+  assert.match(apply, /chatAccess\.checked = permissions\.chatContent === true/);
+  assert.match(apply, /accessStatus\.dataset\.state = "saved"/);
+  assert.match(apply, /renderDiagnostics\(\)/);
+});
