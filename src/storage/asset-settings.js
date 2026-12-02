@@ -140,10 +140,16 @@ export function collectAssetReferences(settings) {
 }
 
 /** Deletes orphaned image records only after the corresponding settings save succeeds. */
-export async function removeUnreferencedAssets(settings, assetStore) {
+export async function removeUnreferencedAssets(settings, assetStore, dataUrlCache) {
   const references = collectAssetReferences(settings);
   const records = await assetStore.list();
   const orphaned = records.filter((record) => !references.has(record.id));
+  if (dataUrlCache) {
+    const orphanedReferences = new Set(orphaned.map((record) => `asset://${record.id}`));
+    for (const [dataUrl, reference] of dataUrlCache) {
+      if (orphanedReferences.has(reference)) dataUrlCache.delete(dataUrl);
+    }
+  }
   const results = await Promise.allSettled(orphaned.map((record) => assetStore.delete(record.id)));
   return {
     removed: results.filter((result) => result.status === "fulfilled").length,
