@@ -23,7 +23,7 @@ test("parses headings, paragraphs, lists, quotes, rules and fenced code blocks",
     "1. first", "2. second", "", "- alpha", "- beta", "",
     "> quoted", "> second line", "", "---", "",
     "```js", "const x = 1;", "```",
-  ].join("\\n"));
+  ].join("\n"));
   assert.deepEqual(blocks.map((block) => block.type), [
     "heading", "paragraph", "orderedList", "unorderedList", "quote", "rule", "codeBlock",
   ]);
@@ -34,7 +34,7 @@ test("parses headings, paragraphs, lists, quotes, rules and fenced code blocks",
 });
 
 test("keeps unclosed fenced code as literal code content", () => {
-  const blocks = parseMarkdownBlocks("```text\\n<script>alert(1)</script>");
+  const blocks = parseMarkdownBlocks("\x60\x60\x60text\n<script>alert(1)</script>");
   assert.equal(blocks[0].type, "codeBlock");
   assert.equal(blocks[0].text, "<script>alert(1)</script>");
 });
