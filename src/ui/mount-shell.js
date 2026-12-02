@@ -124,7 +124,7 @@ export function mountShell({
   const sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
   const applySceneBackground = (scene) => {
     const source = sceneBackgrounds[scene];
-    if (source && source.startsWith("data:image/")) novelStage.style.setProperty("--atui-scene-image", 'url("' + source + '")');
+    if (source && (source.startsWith("data:image/") || source.startsWith("blob:"))) novelStage.style.setProperty("--atui-scene-image", 'url("' + source + '")');
     else novelStage.style.removeProperty("--atui-scene-image");
   };
   novelStage.hidden = true;
@@ -170,6 +170,10 @@ export function mountShell({
     applySceneBackground(sceneSelect.value);
     onSceneBackgroundChange?.(sceneBackgrounds);
     backgroundInput.value = "";
+    } catch (error) {
+      console.error("[Anime Tavern UI] could not read scene background.", error);
+      backgroundInput.value = "";
+    }
   });
   sceneControls.append(sceneLabel, backgroundLabel, resetBackground);
   applySceneBackground(sceneSelect.value);
@@ -422,7 +426,7 @@ export function mountShell({
       const profile = portraitSettings[member.name] || {};
       const expression = profile.activeExpression || "normal";
       const source = profile.expressions?.[expression] || profile.src || member.avatar || "";
-      if (source && (source.startsWith("data:image/") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
+      if (source && (source.startsWith("data:image/") || source.startsWith("blob:") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
         const portrait = el("img", "atui-novel-supporting-image");
         portrait.src = source;
         portrait.alt = member.name;
@@ -659,7 +663,7 @@ export function mountShell({
         novelCharacter.dataset.position = selectedPosition;
         novelCharacter.dataset.action = selectedAction;
         novelCharacter.replaceChildren();
-        if (selectedPortrait && (selectedPortrait.startsWith("data:image/") || selectedPortrait.startsWith("/") || selectedPortrait.startsWith("http://") || selectedPortrait.startsWith("https://"))) {
+        if (selectedPortrait && (selectedPortrait.startsWith("data:image/") || selectedPortrait.startsWith("blob:") || selectedPortrait.startsWith("/") || selectedPortrait.startsWith("http://") || selectedPortrait.startsWith("https://"))) {
           const portrait = el("img", "atui-novel-character-image");
           portrait.src = selectedPortrait;
           portrait.alt = member.name;
