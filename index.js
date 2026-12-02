@@ -143,6 +143,19 @@ async function activateOnce() {
           return false;
         }
       },
+      onImportThemeProfile: async ({ themeId, overrides }) => {
+        const previousTheme = settings.activeTheme;
+        const previousOverrides = settings.ui?.themeOverrides;
+        settings = { ...settings, activeTheme: themeId, ui: { ...settings.ui, themeOverrides: overrides } };
+        try {
+          await persistSettings();
+          return true;
+        } catch (error) {
+          settings = { ...settings, activeTheme: previousTheme, ui: { ...settings.ui, themeOverrides: previousOverrides } };
+          console.error("[Anime Tavern UI] could not save imported theme profile.", error);
+          return false;
+        }
+      },
       onThemeCustomizationChange: async (themeOverrides) => {
         const previous = settings.ui?.themeOverrides;
         settings.ui = { ...settings.ui, themeOverrides };
