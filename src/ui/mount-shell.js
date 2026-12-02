@@ -176,6 +176,7 @@ export function mountShell({
   novelStage.append(
     el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
     el("div", "atui-novel-cast"),
+    el("div", "atui-novel-ensemble"),
     sceneControls,
     el("div", "atui-novel-portrait-tools"),
     el("div", "atui-novel-character", "✦"),
@@ -407,6 +408,36 @@ export function mountShell({
     const currentAction = autoSpeaking ? "speaking" : (["idle", "speaking", "enter", "exit"].includes(savedAction) ? savedAction : "idle");
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.dataset.action = currentAction;
+    const ensemble = novelStage.querySelector(".atui-novel-ensemble");
+    ensemble.replaceChildren();
+    const supportingMembers = cast.filter((member) => member.name !== currentSpeaker.name).slice(0, 2);
+    supportingMembers.forEach((member, index) => {
+      const support = el("div", "atui-novel-supporting-character");
+      const preferredPosition = positionSettings[member.name];
+      const fallbackPosition = index === 0 ? "left" : "right";
+      const supportPosition = ["left", "center", "right"].includes(preferredPosition) && preferredPosition !== currentPosition
+        ? preferredPosition
+        : fallbackPosition;
+      support.dataset.position = supportPosition;
+      support.setAttribute("aria-label", member.name);
+      const profile = portraitSettings[member.name] || {};
+      const expression = profile.activeExpression || "normal";
+      const source = profile.expressions?.[expression] || profile.src || member.avatar || "";
+      if (source && (source.startsWith("data:image/") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
+        const portrait = el("img", "atui-novel-supporting-image");
+        portrait.src = source;
+        portrait.alt = member.name;
+        portrait.loading = "lazy";
+        portrait.addEventListener("error", () => {
+          portrait.remove();
+          support.textContent = [...member.name].slice(0, 1).join("");
+        }, { once: true });
+        support.append(portrait);
+      } else {
+        support.textContent = [...member.name].slice(0, 1).join("");
+      }
+      ensemble.append(support);
+    });
     novelCharacter.replaceChildren();
     if (portraitUrl && (portraitUrl.startsWith("data:image/") || portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
