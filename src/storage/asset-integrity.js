@@ -5,7 +5,7 @@ function isRecord(value) {
 }
 
 function formatPath(path) {
-  return path.length ? path.map((part) => String(part).replaceAll("~", "~0").replaceAll("/", "~1")).join("/") : "$";
+  return path.length ? `/${path.map((part) => String(part).replaceAll("~", "~0").replaceAll("/", "~1")).join("/")}` : "$";
 }
 
 /**
