@@ -160,6 +160,7 @@ export function mountShell({
       backgroundInput.value = "";
       return;
     }
+    try {
     const source = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result || ""));
@@ -552,6 +553,7 @@ export function mountShell({
         portraitInput.value = "";
         return;
       }
+      try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || ""));
@@ -570,6 +572,10 @@ export function mountShell({
       novelCharacter.replaceChildren(image);
       onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
       portraitInput.value = "";
+      } catch (error) {
+        console.error("[Anime Tavern UI] could not read character portrait.", error);
+        portraitInput.value = "";
+      }
     });
     novelTools.append(portraitLabel, expressionSelect, actionSelect, positionSelect);
     const castBar = novelStage.querySelector(".atui-novel-cast");
