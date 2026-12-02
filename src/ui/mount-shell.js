@@ -415,6 +415,7 @@ export function mountShell({
     supportingMembers.forEach((member, index) => {
       const support = el("div", "atui-novel-supporting-character");
       support.dataset.position = supportingPositions[index];
+      support.dataset.speaking = String(member.name === lastSpeaker.name);
       support.setAttribute("aria-label", member.name);
       const profile = portraitSettings[member.name] || {};
       const expression = profile.activeExpression || "normal";
@@ -555,6 +556,7 @@ export function mountShell({
       } else {
         castButton.textContent = [...member.name].slice(0, 1).join("");
       }
+      if (member.name === lastSpeaker.name) castButton.classList.add("is-speaking");
       if (member.name === currentSpeaker.name) {
         castButton.classList.add("is-active");
         castButton.setAttribute("aria-pressed", "true");
@@ -581,6 +583,7 @@ export function mountShell({
         supportingMembers.forEach((other, index) => {
           const support = el("div", "atui-novel-supporting-character");
           support.dataset.position = supportingPositions[index];
+          support.dataset.speaking = String(other.name === lastSpeaker.name);
           support.setAttribute("aria-label", other.name);
           const profile = portraitSettings[other.name] || {};
           const expression = profile.activeExpression || "normal";
