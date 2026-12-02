@@ -383,6 +383,15 @@ export function mountShell({
       name: latestCharacterMessage?.name || snapshot.activeName || "角色",
       avatar: latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "",
     };
+    const latestMessageKey = latestCharacterMessage
+      ? String(latestCharacterMessage.id ?? latestCharacterMessage.messageId ?? (latestCharacterMessage.name + ":" + latestCharacterMessage.text))
+      : "";
+    const previousMessageKey = novelStage.dataset.lastCharacterMessageKey || "";
+    if (previousMessageKey && latestMessageKey && previousMessageKey !== latestMessageKey) {
+      novelStage.dataset.focusedSpeaker = lastSpeaker.name;
+      novelStage.dataset.autoSpeakingKey = latestMessageKey;
+    }
+    if (latestMessageKey) novelStage.dataset.lastCharacterMessageKey = latestMessageKey;
     const focusedSpeakerName = novelStage.dataset.focusedSpeaker || lastSpeaker.name;
     const currentSpeaker = cast.find((member) => member.name === focusedSpeakerName) || lastSpeaker;
     novelStage.dataset.focusedSpeaker = currentSpeaker.name;
@@ -393,7 +402,9 @@ export function mountShell({
     const activeExpression = portraitProfile.activeExpression || "normal";
     const portraitUrl = portraitProfile.expressions?.[activeExpression] || portraitProfile.src || currentSpeaker.avatar;
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
-    const currentAction = ["idle", "speaking", "enter", "exit"].includes(actionSettings[currentSpeaker.name]) ? actionSettings[currentSpeaker.name] : "idle";
+    const savedAction = actionSettings[currentSpeaker.name];
+    const autoSpeaking = savedAction === undefined && novelStage.dataset.autoSpeakingKey === latestMessageKey && lastSpeaker.name === currentSpeaker.name;
+    const currentAction = autoSpeaking ? "speaking" : (["idle", "speaking", "enter", "exit"].includes(savedAction) ? savedAction : "idle");
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.dataset.action = currentAction;
     novelCharacter.replaceChildren();
