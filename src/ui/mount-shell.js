@@ -317,8 +317,22 @@ export function mountShell({
     const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
     novelName.textContent = latestCharacterMessage?.name || snapshot.activeName || "角色";
     novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
-    novelStage.querySelector(".atui-novel-character").textContent =
-      [...(snapshot.activeName || "✦")].slice(0, 1).join("");
+    const novelCharacter = novelStage.querySelector(".atui-novel-character");
+    const novelAvatar = latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "";
+    novelCharacter.replaceChildren();
+    if (novelAvatar && (novelAvatar.startsWith("/") || novelAvatar.startsWith("http://") || novelAvatar.startsWith("https://"))) {
+      const image = el("img", "atui-novel-character-image");
+      image.src = novelAvatar;
+      image.alt = latestCharacterMessage?.name || snapshot.activeName || "角色立绘";
+      image.loading = "lazy";
+      image.addEventListener("error", () => {
+        image.remove();
+        novelCharacter.textContent = [...(latestCharacterMessage?.name || snapshot.activeName || "✦")].slice(0, 1).join("");
+      }, { once: true });
+      novelCharacter.append(image);
+    } else {
+      novelCharacter.textContent = [...(latestCharacterMessage?.name || snapshot.activeName || "✦")].slice(0, 1).join("");
+    }
   }
 
   function renderSnapshot(nextSnapshot) {
