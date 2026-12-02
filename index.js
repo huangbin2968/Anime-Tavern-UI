@@ -2,7 +2,7 @@ import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents 
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { createAssetStore } from "./src/storage/asset-store.js";
 import { auditAssetIntegrity } from "./src/storage/asset-integrity.js";
-import { createAssetDeletionPreview, movePreviewedAssetsToTrash, restoreTrashedAsset } from "./src/storage/asset-recovery.js";
+import { createAssetDeletionPreview, movePreviewedAssetsToTrash, restoreTrashedAsset, permanentlyDeleteTrashedAsset } from "./src/storage/asset-recovery.js";
 import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages } from "./src/storage/asset-settings.js";
 import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/settings-backup.js";
 import { mountShell } from "./src/ui/mount-shell.js";
@@ -92,10 +92,11 @@ async function activateOnce(generation) {
         getSettings: getAssetProtectionSettings,
         preview,
       }),
-      onListAssetTrash: async () => (await assetStore.listTrash()).map(({ id, name, type, size, createdAt, trashedAt }) => ({
-        id, name, type, size, createdAt, trashedAt,
-      })),
+      onListAssetTrash: async () => (await assetStore.listTrash())
+        .map(({ id, name, type, size, createdAt, trashedAt }) => ({ id, name, type, size, createdAt, trashedAt }))
+        .sort((left, right) => (right.trashedAt ?? 0) - (left.trashedAt ?? 0)),
       onRestoreAssetTrash: async (id) => restoreTrashedAsset(assetStore, id),
+      onPurgeAssetTrash: async (id) => permanentlyDeleteTrashedAsset(assetStore, id, { confirm: true }),
       onRestoreRecovery: async () => {
         const durableSnapshot = await store.loadLastKnownGood();
         if (!durableSnapshot) throw new Error("找不到有效的恢复快照。");
