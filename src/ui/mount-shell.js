@@ -36,7 +36,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -101,6 +101,34 @@ export function mountShell({
   close.setAttribute("aria-label", "关闭 Anime Tavern UI");
   topActions.append(hostStatus, themePicker, close);
   topbar.append(brand, topActions);
+
+  const recoveryBanner = el("section", "atui-recovery-banner");
+  recoveryBanner.hidden = recoveryState?.needed !== true;
+  recoveryBanner.setAttribute("role", "alert");
+  const recoveryMessage = el("div", "atui-recovery-message",
+    recoveryState?.available
+      ? "检测到设置异常，当前暂时使用上一份有效快照。原始设置尚未覆盖。"
+      : "设置异常且没有可用快照。为避免数据丢失，已停止自动恢复。");
+  const recoveryStatus = el("small", "atui-recovery-status",
+    recoveryState?.reason ? "原因：" + recoveryState.reason : "");
+  recoveryBanner.append(recoveryMessage, recoveryStatus);
+  if (recoveryState?.available) {
+    const recoverButton = el("button", "atui-recovery-button", "恢复上一份有效设置");
+    recoverButton.type = "button";
+    recoverButton.addEventListener("click", async () => {
+      if (typeof onRestoreRecovery !== "function" || !window.confirm("将使用上一份有效设置替换当前异常设置。此操作不会修改酒馆聊天记录。是否继续？")) return;
+      recoverButton.disabled = true;
+      recoveryStatus.textContent = "正在验证并恢复…";
+      try {
+        await onRestoreRecovery();
+        recoveryBanner.hidden = true;
+      } catch (error) {
+        recoverButton.disabled = false;
+        recoveryStatus.textContent = "恢复失败：" + (error?.message || "未知错误");
+      }
+    });
+    recoveryBanner.append(recoverButton);
+  }
 
   const workspace = el("div", "atui-workspace");
   const sidebar = el("aside", "atui-sidebar");
@@ -601,7 +629,7 @@ export function mountShell({
   }
 
   workspace.append(sidebar, chat, inspector);
-  app.append(topbar, workspace, mobileNav);
+  app.append(topbar, recoveryBanner, workspace, mobileNav);
   root.append(launcher, app, lightbox);
   document.body.append(root);
 
