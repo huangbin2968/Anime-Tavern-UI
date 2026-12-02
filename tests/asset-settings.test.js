@@ -4,6 +4,8 @@ import {
   dehydrateAssetUrls,
   hydrateAssetUrls,
   migrateInlineImages,
+  collectAssetReferences,
+  removeUnreferencedAssets,
 } from "../src/storage/asset-settings.js";
 
 function fakeAssetStore() {
@@ -18,6 +20,7 @@ function fakeAssetStore() {
     },
     async get(id) { return records.get(id) ?? null; },
     async delete(id) { records.delete(id); },
+    async list() { return [...records.values()]; },
   };
 }
 
@@ -70,4 +73,22 @@ test("rolls back newly created assets when migration fails", async () => {
     /disk full/,
   );
   assert.equal(store.records.size, 0);
+});
+
+
+test("collects referenced asset IDs and removes only orphaned records", async () => {
+  const store = fakeAssetStore();
+  store.records.set("keep", { id: "keep", blob: new Blob(["keep"]) });
+  store.records.set("orphan", { id: "orphan", blob: new Blob(["orphan"]) });
+  const settings = {
+    ui: {
+      portrait: "asset://keep",
+      nested: [{ background: "asset://keep" }],
+    },
+  };
+  assert.deepEqual([...collectAssetReferences(settings)], ["keep"]);
+  const result = await removeUnreferencedAssets(settings, store);
+  assert.deepEqual(result, { removed: 1, failed: 0 });
+  assert.equal(store.records.has("keep"), true);
+  assert.equal(store.records.has("orphan"), false);
 });
