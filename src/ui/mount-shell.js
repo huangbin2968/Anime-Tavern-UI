@@ -907,6 +907,17 @@ export function mountShell({
   }
 
   const activeTheme = getTheme(settings.activeTheme);
+  function syncThemeEditor(themeId) {
+    const theme = getTheme(themeId);
+    for (const token of THEME_COLOR_TOKENS) {
+      const value = themeOverrides.colors[token] || theme.appearance.colors[token];
+      themeColorInputs.get(token).value = typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#808080";
+    }
+    const radius = themeOverrides.radius.medium || theme.appearance.radius?.medium || "14px";
+    radiusInput.value = String(Math.max(0, Math.min(32, Number.parseInt(radius, 10) || 0)));
+    radiusValue.textContent = `${radiusInput.value}px`;
+  }
+
   function updateThemePicker(themeId) {
     const theme = getTheme(themeId);
     themeSelect.value = theme.id;
@@ -914,10 +925,11 @@ export function mountShell({
     for (const token of ["background", "surface", "accent", "accentStrong"]) {
       const swatch = el("span", "atui-theme-swatch");
       swatch.title = token;
-      swatch.style.backgroundColor = theme.appearance.colors[token];
+      swatch.style.backgroundColor = themeOverrides.colors[token] || theme.appearance.colors[token];
       themePreview.append(swatch);
     }
     themeDescription.textContent = theme.description;
+    syncThemeEditor(theme.id);
   }
   updateThemePicker(activeTheme.id);
   applyTheme(activeTheme.id, root, themeOverrides);
@@ -998,6 +1010,7 @@ export function mountShell({
     modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
     const theme = applyTheme(settings.activeTheme, root, themeOverrides);
     updateThemePicker(theme.id);
+    syncThemeEditor(theme.id);
     renderSnapshot(snapshot);
   }
 
@@ -1005,7 +1018,7 @@ export function mountShell({
     update(nextSnapshot) { renderSnapshot(nextSnapshot); },
     updateSettings(nextSettings) { applyImportedSettings(nextSettings); },
     setTheme(themeId) {
-      const theme = applyTheme(themeId, root);
+      const theme = applyTheme(themeId, root, themeOverrides);
       updateThemePicker(theme.id);
       onThemeChange?.(theme.id);
     },
