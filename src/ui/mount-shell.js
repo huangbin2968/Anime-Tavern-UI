@@ -3,6 +3,7 @@ import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-overrides.js";
 import { createThemeProfile, parseThemeProfile } from "../themes/theme-profile.js";
+import { shouldAutoScrollToLatest } from "./chat-scroll.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -120,6 +121,14 @@ export function mountShell({
   chatHeader.append(chatIdentity, modeToggle);
 
   const messages = el("div", "atui-messages");
+  const backToLatest = el("button", "atui-back-to-latest", "↓ 最新消息");
+  backToLatest.type = "button";
+  backToLatest.hidden = true;
+  backToLatest.setAttribute("aria-label", "滚动到最新消息");
+  backToLatest.addEventListener("click", () => {
+    messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
+    backToLatest.hidden = true;
+  });
   const groupNotice = el("div", "atui-group-notice", "群聊 · 不同角色的消息将分别标记");
   groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
@@ -288,7 +297,7 @@ export function mountShell({
   composerInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submitMessage(); }
   });
-  chat.append(chatHeader, groupNotice, messages, novelStage, composer);
+  chat.append(chatHeader, groupNotice, messages, novelStage, composer, backToLatest);
 
   const inspector = el("aside", "atui-inspector");
   const infoTitle = el("div", "atui-section-heading", "角色信息");
@@ -594,6 +603,7 @@ export function mountShell({
   }
 
   function renderMessages() {
+    const wasAtLatest = !messages.dataset.hasRendered || shouldAutoScrollToLatest(messages.scrollTop, messages.clientHeight, messages.scrollHeight);
     messages.replaceChildren();
     messages.append(el("div", "atui-date-divider",
       `当前聊天 · ${snapshot.messageCount ?? snapshot.messages?.length ?? 0} 条消息`));
@@ -666,6 +676,13 @@ export function mountShell({
       }
       article.append(body);
       messages.append(article);
+    }
+    messages.dataset.hasRendered = "true";
+    if (wasAtLatest) {
+      messages.scrollTop = messages.scrollHeight;
+      backToLatest.hidden = true;
+    } else {
+      backToLatest.hidden = false;
     }
     const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
     const cast = selectNovelCast(list, snapshot.activeCharacter, 3);
