@@ -5,6 +5,7 @@ import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-ove
 import { createThemeProfile, parseThemeProfile } from "../themes/theme-profile.js";
 import { shouldAutoScrollToLatest } from "./chat-scroll.js";
 import { getGroupSpeakerHue } from "./group-speaker.js";
+import { findLatestSpeakerMessage } from "./novel-dialogue.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -716,7 +717,10 @@ export function mountShell({
     const currentSpeaker = cast.find((member) => member.name === focusedSpeakerName) || lastSpeaker;
     novelStage.dataset.focusedSpeaker = currentSpeaker.name;
     novelName.textContent = currentSpeaker.name;
-    novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
+    const focusedSpeakerMessage = findLatestSpeakerMessage(list, currentSpeaker.name);
+    novelText.replaceChildren(renderMarkdown(
+      focusedSpeakerMessage?.text || "这名角色暂时没有可展示的消息。",
+    ));
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
     const portraitProfile = portraitSettings[currentSpeaker.name] || {};
     const activeExpression = portraitProfile.activeExpression || "normal";
