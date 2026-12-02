@@ -1109,3 +1109,12 @@
   opacity:.45;
   cursor:not-allowed;
 }
+
+
+.atui-trash-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  grid-column:1 / -1;
+}
+.atui-trash-actions [hidden] { display:none; }
