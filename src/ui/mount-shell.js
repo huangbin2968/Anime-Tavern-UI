@@ -232,20 +232,58 @@ export function mountShell({
   const stop = el("button", "atui-stop-button", "停止");
   stop.type = "button";
   stop.hidden = true;
-  stop.addEventListener("click", () => onStopGeneration?.());
+  let submitting = false;
+  let submitFallbackTimer = null;
+  const updateComposerAvailability = () => {
+    const available = canUseNativeChat();
+    composerInput.disabled = !available;
+    send.disabled = !available || submitting || Boolean(snapshot?.isGenerating);
+  };
+  stop.addEventListener("click", () => {
+    if (!snapshot?.isGenerating || stop.disabled) return;
+    stop.disabled = true;
+    generationStatus.textContent = "正在请求停止…";
+    const stopped = onStopGeneration?.();
+    if (!stopped) {
+      stop.disabled = false;
+      generationStatus.textContent = "停止请求不可用";
+    }
+  });
   composer.append(composerInput, send, stop);
   const submitMessage = () => {
-    if (composerInput.disabled || !composerInput.value.trim()) return;
-    const sent = onSendMessage?.(composerInput.value);
-    if (sent) composerInput.value = "";
+    const message = composerInput.value.trim();
+    if (composerInput.disabled || send.disabled || submitting || !message) return;
+    submitting = true;
+    updateComposerAvailability();
+    let sent = false;
+    try { sent = onSendMessage?.(message) === true; }
+    catch (error) { console.error("[Anime Tavern UI] native send failed.", error); }
+    if (!sent) {
+      submitting = false;
+      updateComposerAvailability();
+      generationStatus.textContent = "发送失败，请重试";
+      return;
+    }
+    composerInput.value = "";
+    composerInput.style.height = "auto";
+    generationStatus.textContent = "已发送，等待酒馆响应…";
+    if (submitFallbackTimer) clearTimeout(submitFallbackTimer);
+    submitFallbackTimer = setTimeout(() => {
+      submitFallbackTimer = null;
+      if (!snapshot?.isGenerating) {
+        submitting = false;
+        updateComposerAvailability();
+        if (generationStatus.textContent === "已发送，等待酒馆响应…") {
+          generationStatus.textContent = "就绪";
+        }
+      }
+    }, 1500);
   };
   send.addEventListener("click", submitMessage);
   composerInput.addEventListener("input", () => {
     composerInput.style.height = "auto";
     composerInput.style.height = `${Math.min(composerInput.scrollHeight, 144)}px`;
-    const available = canUseNativeChat();
-    composerInput.disabled = !available;
-    send.disabled = !available;
+    updateComposerAvailability();
   });
   composerInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); submitMessage(); }
@@ -957,8 +995,14 @@ export function mountShell({
     generationStatus.textContent = snapshot.isGenerating ? "正在生成…" : "就绪";
     generationStatus.classList.toggle("is-generating", Boolean(snapshot.isGenerating));
     stop.hidden = !snapshot.isGenerating;
-    composerInput.disabled = !canUseNativeChat();
-    send.disabled = composerInput.disabled || Boolean(snapshot.isGenerating);
+    stop.disabled = !snapshot.isGenerating;
+    if (snapshot.isGenerating) {
+      submitting = true;
+      if (submitFallbackTimer) { clearTimeout(submitFallbackTimer); submitFallbackTimer = null; }
+    } else if (submitting && !submitFallbackTimer) {
+      submitting = false;
+    }
+    updateComposerAvailability();
     chatAvatar.textContent = [...(snapshot.activeName || "✦")].slice(0, 1).join("");
     const activeAvatar = snapshot.activeCharacter?.avatar;
     if (activeAvatar && (activeAvatar.startsWith("/") || activeAvatar.startsWith("http://") || activeAvatar.startsWith("https://"))) {
