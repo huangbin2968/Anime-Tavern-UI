@@ -23,7 +23,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onChatModeChange, onPermissionsChange, initialSnapshot,
+  host, settings, onThemeChange, onChatModeChange, onSceneChange, onPermissionsChange, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -118,8 +118,22 @@ export function mountShell({
   groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
   novelStage.hidden = true;
+  const sceneControls = el("div", "atui-novel-scene-controls");
+  const sceneLabel = el("label", "atui-novel-scene-select-label", "场景");
+  const sceneSelect = el("select", "atui-novel-scene-select");
+  sceneSelect.setAttribute("aria-label", "视觉小说场景");
+  for (const [value, label] of [["auto", "跟随主题"], ["night", "月夜庭院"], ["forest", "幻想森林"], ["library", "古典书房"], ["sky", "天空城"]]) {
+    const option = el("option", "", label);
+    option.value = value;
+    sceneSelect.append(option);
+  }
+  sceneSelect.value = ["auto", "night", "forest", "library", "sky"].includes(settings.ui?.scene) ? settings.ui.scene : "auto";
+  novelStage.dataset.scene = sceneSelect.value;
+  sceneLabel.append(sceneSelect);
+  sceneControls.append(sceneLabel);
   novelStage.append(
     el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
+    sceneControls,
     el("div", "atui-novel-character", "✦"),
     el("div", "atui-novel-dialogue"),
   );
@@ -409,6 +423,10 @@ export function mountShell({
     const theme = applyTheme(themeSelect.value, root);
     updateThemePicker(theme.id);
     onThemeChange?.(theme.id);
+  });
+  sceneSelect.addEventListener("change", () => {
+    novelStage.dataset.scene = sceneSelect.value;
+    onSceneChange?.(sceneSelect.value);
   });
   modeToggle.addEventListener("click", () => {
     chatMode = chatMode === "bubble" ? "novel" : "bubble";
