@@ -802,25 +802,48 @@ export function mountShell({
       expressionSelect.append(option);
     }
     expressionSelect.value = expressionOptions.some(([value]) => value === activeExpression) ? activeExpression : "normal";
-    expressionSelect.addEventListener("change", () => {
-      const profile = portraitSettings[currentSpeaker.name] || {};
-      profile.activeExpression = expressionSelect.value;
-      portraitSettings[currentSpeaker.name] = profile;
+    expressionSelect.addEventListener("change", async () => {
+      const previousProfile = portraitSettings[currentSpeaker.name];
+      const profile = { ...(previousProfile || {}), activeExpression: expressionSelect.value };
+      portraitSettings = { ...portraitSettings, [currentSpeaker.name]: profile };
       const selectedImage = profile.expressions?.[resolveNovelExpression(profile, isLatestSpeaker)] || profile.src || currentSpeaker.avatar || "";
-      novelCharacter.replaceChildren();
-      if (selectedImage) {
-        const expressionImage = el("img", "atui-novel-character-image");
-        expressionImage.src = selectedImage;
-        expressionImage.alt = currentSpeaker.name;
-        expressionImage.addEventListener("error", () => {
-          expressionImage.remove();
+      const renderSelectedPortrait = (source) => {
+        novelCharacter.replaceChildren();
+        if (source && (source.startsWith("data:image/") || source.startsWith("blob:") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
+          const expressionImage = el("img", "atui-novel-character-image");
+          expressionImage.src = source;
+          expressionImage.alt = currentSpeaker.name;
+          expressionImage.loading = "lazy";
+          expressionImage.addEventListener("error", () => {
+            expressionImage.remove();
+            novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+          }, { once: true });
+          novelCharacter.append(expressionImage);
+        } else {
           novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
-        }, { once: true });
-        novelCharacter.append(expressionImage);
-      } else {
-        novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+        }
+      };
+      renderSelectedPortrait(selectedImage);
+      try {
+        const saved = await onPortraitSettingsChange?.({
+          characterPortraits: portraitSettings,
+          characterPositions: positionSettings,
+          characterActions: actionSettings,
+        });
+        if (saved === false) throw new Error("Character expression settings were not saved.");
+      } catch (error) {
+        if (previousProfile === undefined) {
+          const restored = { ...portraitSettings };
+          delete restored[currentSpeaker.name];
+          portraitSettings = restored;
+        } else {
+          portraitSettings = { ...portraitSettings, [currentSpeaker.name]: previousProfile };
+        }
+        expressionSelect.value = previousProfile?.activeExpression || "normal";
+        const previousExpression = resolveNovelExpression(previousProfile || {}, isLatestSpeaker);
+        renderSelectedPortrait(previousProfile?.expressions?.[previousExpression] || previousProfile?.src || currentSpeaker.avatar || "");
+        console.error("[Anime Tavern UI] could not save character expression.", error);
       }
-      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
     });
     const actionSelect = el("select", "atui-novel-action-select");
     actionSelect.setAttribute("aria-label", "角色动作状态");
