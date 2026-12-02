@@ -36,7 +36,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets, onPrepareAssetDeletion, onMoveAssetsToTrash, onListAssetTrash, onRestoreAssetTrash, onPurgeAssetTrash,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onInspectAssetLibrary, onAuditAssets, onPrepareAssetDeletion, onMoveAssetsToTrash, onListAssetTrash, onRestoreAssetTrash, onPurgeAssetTrash,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -439,6 +439,54 @@ export function mountShell({
   const assetAuditStatus = el("p", "atui-diagnostics-summary", "素材审计尚未运行；检查过程只读取配置与素材清单，不会删除文件。");
   assetAuditStatus.setAttribute("role", "status");
   const assetAuditList = el("ul", "atui-diagnostics-list");
+  const assetHealthButton = el("button", "atui-diagnostics-button", "检查素材库与存储健康");
+  assetHealthButton.type = "button";
+  const assetHealthStatus = el("p", "atui-diagnostics-summary", "尚未运行素材库健康检查。扫描只读，不会修复、删除或清空回收站。");
+  assetHealthStatus.setAttribute("role", "status");
+  const assetHealthList = el("ul", "atui-diagnostics-list");
+  assetHealthButton.addEventListener("click", async () => {
+    if (typeof onInspectAssetLibrary !== "function") {
+      assetHealthStatus.textContent = "素材库检查服务不可用；没有执行任何写入。";
+      return;
+    }
+    assetHealthButton.disabled = true;
+    assetHealthStatus.textContent = "正在分批检查素材、内容哈希和回收站…";
+    assetHealthList.replaceChildren();
+    try {
+      const report = await onInspectAssetLibrary();
+      const formatBytes = (value) => {
+        if (!Number.isFinite(value)) return "未知";
+        if (value < 1024) return `${value} B`;
+        const units = ["KB", "MB", "GB", "TB"];
+        let size = value / 1024;
+        let unit = 0;
+        while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+        return `${size.toFixed(2)} ${units[unit]}`;
+      };
+      const { summary, quota, duplicates } = report;
+      assetHealthStatus.textContent = `检查${report.complete ? "完成" : "发现异常"}：活动素材 ${summary.activeCount} 项（${formatBytes(summary.activeBytes)}），回收站 ${summary.trashCount} 项（${formatBytes(summary.trashBytes)}），可恢复占用 ${formatBytes(summary.recoverableTrashBytes)}，重复内容组 ${summary.duplicateGroups} 组，异常 ${summary.issueCount} 项。${quota ? ` 浏览器存储估算：${formatBytes(quota.usage)} / ${formatBytes(quota.quota)}。` : " 浏览器未提供可靠的总容量信息。"} 本次仅检查，没有执行任何修复或删除。`;
+      const addHealthRow = (label, detail, status = "info") => {
+        const row = el("li", `atui-diagnostic-item is-${status}`);
+        row.append(el("strong", "atui-diagnostic-label", label), el("span", "atui-diagnostic-detail", detail));
+        assetHealthList.append(row);
+      };
+      for (const [type, count] of Object.entries(report.categories.byMimeType)) addHealthRow(`文件类型 · ${type}`, `${count} 项`);
+      for (const [usage, count] of Object.entries(report.categories.byReferenceUsage)) addHealthRow(`引用用途 · ${usage}`, `${count} 项`);
+      for (const group of duplicates.groups) addHealthRow("SHA-256 内容重复", `${group.type} · ${group.ids.join("、")}`, "warning");
+      if (!duplicates.available) addHealthRow("重复检测不可用", "当前环境没有 Web Crypto SHA-256；未根据文件名或大小猜测重复项。", "warning");
+      for (const issue of report.issues) addHealthRow(`素材异常 · ${issue.id ?? "未知 ID"}`, issue.message, "warning");
+      for (const issue of report.trashIssues) addHealthRow(`回收站异常 · ${issue.id ?? "未知 ID"}`, issue.message, "warning");
+      for (const failure of report.hashFailures) addHealthRow(`哈希读取失败 · ${failure.id}`, failure.message, "warning");
+      if (report.quotaError) addHealthRow("容量估算不可用", report.quotaError, "warning");
+      if (report.integrity.missingReferences.length) addHealthRow("缺失引用", `${report.integrity.missingReferences.length} 项`, "warning");
+      if (report.integrity.invalidReferences.length) addHealthRow("无效引用", `${report.integrity.invalidReferences.length} 项`, "warning");
+      if (!assetHealthList.childElementCount) addHealthRow("素材库状态", "没有发现结构、元数据或回收站异常。");
+    } catch (error) {
+      assetHealthStatus.textContent = `健康检查失败：${error?.message || "无法读取完整素材清单"}。本次未执行任何修复、删除或清理。`;
+    } finally {
+      assetHealthButton.disabled = false;
+    }
+  });
   const assetSelection = new Map();
   let activeAssetPreview = null;
   const prepareAssetDeletionButton = el("button", "atui-diagnostics-button", "生成删除预览");
@@ -658,7 +706,7 @@ export function mountShell({
     }
   };
   runDiagnostics.addEventListener("click", renderDiagnostics);
-  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList, prepareAssetDeletionButton, assetDeletionStatus, assetDeletionPreviewList, moveAssetsToTrashButton, viewAssetTrashButton, assetTrashStatus, assetTrashList);
+  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, assetHealthButton, assetHealthStatus, assetHealthList, auditAssetsButton, assetAuditStatus, assetAuditList, prepareAssetDeletionButton, assetDeletionStatus, assetDeletionPreviewList, moveAssetsToTrashButton, viewAssetTrashButton, assetTrashStatus, assetTrashList);
   renderDiagnostics();
 
   accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, accessStatus, backupPanel, diagnosticsPanel);
