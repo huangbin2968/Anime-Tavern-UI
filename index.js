@@ -1,6 +1,7 @@
 import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents } from "./src/host/host-adapter.js";
 import { createSettingsStore } from "./src/storage/settings-store.js";
 import { createAssetStore } from "./src/storage/asset-store.js";
+import { auditAssetIntegrity } from "./src/storage/asset-integrity.js";
 import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages, removeUnreferencedAssets } from "./src/storage/asset-settings.js";
 import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/settings-backup.js";
 import { mountShell } from "./src/ui/mount-shell.js";
@@ -77,6 +78,10 @@ async function activateOnce(generation) {
       host,
       settings,
       recoveryState,
+      onAuditAssets: async () => auditAssetIntegrity(
+        dehydrateAssetUrls(settings, hydrated.urlToReference),
+        await assetStore.list(),
+      ),
       onRestoreRecovery: async () => {
         const durableSnapshot = await store.loadLastKnownGood();
         if (!durableSnapshot) throw new Error("找不到有效的恢复快照。");
