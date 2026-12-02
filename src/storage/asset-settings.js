@@ -117,3 +117,36 @@ export function dehydrateAssetUrls(settings, urlToReference) {
   }
   return visit(settings);
 }
+
+
+/** Collects durable asset IDs referenced by a settings snapshot. */
+export function collectAssetReferences(settings) {
+  const references = new Set();
+  function visit(value) {
+    if (typeof value === "string" && value.startsWith(ASSET_PREFIX)) {
+      references.add(value.slice(ASSET_PREFIX.length));
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (const child of value) visit(child);
+      return;
+    }
+    if (isRecord(value)) {
+      for (const child of Object.values(value)) visit(child);
+    }
+  }
+  visit(settings);
+  return references;
+}
+
+/** Deletes orphaned image records only after the corresponding settings save succeeds. */
+export async function removeUnreferencedAssets(settings, assetStore) {
+  const references = collectAssetReferences(settings);
+  const records = await assetStore.list();
+  const orphaned = records.filter((record) => !references.has(record.id));
+  const results = await Promise.allSettled(orphaned.map((record) => assetStore.delete(record.id)));
+  return {
+    removed: results.filter((result) => result.status === "fulfilled").length,
+    failed: results.filter((result) => result.status === "rejected").length,
+  };
+}
