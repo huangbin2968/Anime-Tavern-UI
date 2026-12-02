@@ -16,16 +16,17 @@ test("manifest entry points and lifecycle exports exist", async () => {
   }
   const source = await readFile(path.join(root, manifest.js), "utf8");
   for (const hook of Object.values(manifest.hooks ?? {})) {
-    assert.match(source, new RegExp(\`export\\\\s+(?:async\\\\s+)?function\\\\s+\${hook}\\\\s*\\\\(\`));
+    const declaration = new RegExp("export\\s+(?:async\\s+)?function\\s+" + hook + "\\s*\\(");
+    assert.match(source, declaration);
   }
 });
 
 test("all local static imports from the extension entry point resolve", async () => {
   const source = await readFile(path.join(root, manifest.js), "utf8");
-  const imports = [...source.matchAll(/from\\s+["'](\\.[^"']+)["']/g)].map((match) => match[1]);
+  const imports = [...source.matchAll(/from\s+["'](\.[^"']+)["']/g)].map((match) => match[1]);
   assert.ok(imports.length > 0, "expected local ES module imports");
   for (const specifier of imports) {
-    assert.equal(existsSync(path.resolve(root, specifier)), true, \`missing entry dependency: \${specifier}\`);
+    assert.equal(existsSync(path.resolve(root, specifier)), true, "missing entry dependency: " + specifier);
   }
 });
 
