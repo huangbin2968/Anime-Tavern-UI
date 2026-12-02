@@ -1,0 +1,112 @@
+const ASSET_PREFIX = "asset://";
+const IMAGE_DATA_PREFIX = "data:image/";
+
+function isRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function dataUrlToBlob(dataUrl) {
+  return fetch(dataUrl).then((response) => {
+    if (!response.ok) throw new Error("Could not decode stored image data.");
+    return response.blob();
+  });
+}
+
+/**
+ * Converts legacy inline images into IndexedDB records. Settings are only
+ * returned after every image has been stored; callers persist the result once.
+ */
+export async function migrateInlineImages(settings, assetStore) {
+  const next = structuredClone(settings);
+  const created = [];
+
+  async function visit(value, path = []) {
+    if (typeof value === "string" && value.startsWith(IMAGE_DATA_PREFIX)) {
+      const blob = await dataUrlToBlob(value);
+      const reference = await assetStore.put(blob, { migratedFrom: path.join(".") });
+      created.push(reference.id);
+      return ASSET_PREFIX + reference.id;
+    }
+    if (Array.isArray(value)) {
+      const result = [];
+      for (let index = 0; index < value.length; index += 1) {
+        result.push(await visit(value[index], [...path, String(index)]));
+      }
+      return result;
+    }
+    if (isRecord(value)) {
+      const result = {};
+      for (const [key, child] of Object.entries(value)) {
+        result[key] = await visit(child, [...path, key]);
+      }
+      return result;
+    }
+    return value;
+  }
+
+  try {
+    return { settings: await visit(next), created };
+  } catch (error) {
+    await Promise.allSettled(created.map((id) => assetStore.delete(id)));
+    throw error;
+  }
+}
+
+/**
+ * Creates temporary browser object URLs for asset references before the UI
+ * mounts. The returned map is also used to convert runtime URLs back to IDs.
+ */
+export async function hydrateAssetUrls(settings, assetStore, urlApi = globalThis.URL) {
+  const next = structuredClone(settings);
+  const urlToReference = new Map();
+  const createdUrls = [];
+
+  async function visit(value) {
+    if (typeof value === "string" && value.startsWith(ASSET_PREFIX)) {
+      const id = value.slice(ASSET_PREFIX.length);
+      const record = await assetStore.get(id);
+      if (!record?.blob) throw new Error(`Stored image asset is missing: ${id}`);
+      const url = urlApi.createObjectURL(record.blob);
+      createdUrls.push(url);
+      urlToReference.set(url, value);
+      return url;
+    }
+    if (Array.isArray(value)) {
+      const result = [];
+      for (const child of value) result.push(await visit(child));
+      return result;
+    }
+    if (isRecord(value)) {
+      const result = {};
+      for (const [key, child] of Object.entries(value)) result[key] = await visit(child);
+      return result;
+    }
+    return value;
+  }
+
+  try {
+    return {
+      settings: await visit(next),
+      urlToReference,
+      revoke() { for (const url of createdUrls) urlApi.revokeObjectURL(url); },
+    };
+  } catch (error) {
+    for (const url of createdUrls) urlApi.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+/** Converts object URLs used by the live UI back to durable asset references. */
+export function dehydrateAssetUrls(settings, urlToReference) {
+  function visit(value) {
+    if (typeof value === "string") return urlToReference.get(value) ?? value;
+    if (Array.isArray(value)) return value.map(visit);
+    if (isRecord(value)) {
+      const result = {};
+      for (const [key, child] of Object.entries(value)) result[key] = visit(child);
+      return result;
+    }
+    return value;
+  }
+  return visit(settings);
+}
