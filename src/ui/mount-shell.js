@@ -2,6 +2,7 @@ import { assignNovelPositions, normalizeNovelAction, selectNovelCast } from "./n
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-overrides.js";
+import { createThemeProfile, parseThemeProfile } from "../themes/theme-profile.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -28,7 +29,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -416,6 +417,75 @@ export function mountShell({
     }
   });
   themeEditor.append(radiusRow, resetTheme);
+
+  const themeProfilePanel = el("div", "atui-theme-profile-panel");
+  const themeProfileHeading = el("div", "atui-section-heading", "主题配置分享");
+  const exportThemeProfile = el("button", "atui-theme-profile-button", "导出当前主题");
+  exportThemeProfile.type = "button";
+  const importThemeProfile = el("button", "atui-theme-profile-button", "导入主题配置");
+  importThemeProfile.type = "button";
+  const themeProfileInput = el("input", "atui-theme-profile-input");
+  themeProfileInput.type = "file";
+  themeProfileInput.accept = "application/json,.json";
+  themeProfileInput.setAttribute("aria-label", "选择 Anime Tavern UI 主题配置文件");
+  const themeProfileStatus = el("small", "atui-theme-profile-status", "仅包含当前主题及颜色、圆角自定义，不包含聊天或角色数据。");
+  exportThemeProfile.addEventListener("click", () => {
+    exportThemeProfile.disabled = true;
+    try {
+      const serialized = createThemeProfile(themeSelect.value, themeOverrides);
+      const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = el("a");
+      link.href = url;
+      link.download = `anime-tavern-theme-${themeSelect.value}-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      themeProfileStatus.textContent = "主题配置已导出。";
+    } catch (error) {
+      themeProfileStatus.textContent = error?.message || "主题配置导出失败。";
+      console.error("[Anime Tavern UI] theme profile export failed.", error);
+    } finally { exportThemeProfile.disabled = false; }
+  });
+  importThemeProfile.addEventListener("click", () => themeProfileInput.click());
+  themeProfileInput.addEventListener("change", async () => {
+    const file = themeProfileInput.files?.[0];
+    if (!file) return;
+    if (file.size > 32 * 1024) {
+      themeProfileStatus.textContent = "主题配置文件超过 32 KB 限制。";
+      themeProfileInput.value = "";
+      return;
+    }
+    if (!globalThis.confirm?.("导入将替换当前主题和主题外观自定义，其他设置不会改变。是否继续？")) {
+      themeProfileInput.value = "";
+      return;
+    }
+    importThemeProfile.disabled = true;
+    themeProfileStatus.textContent = "正在验证主题配置…";
+    const previousTheme = settings.activeTheme || "black-gold";
+    const previousOverrides = themeOverrides;
+    try {
+      const parsed = parseThemeProfile(await file.text());
+      const saved = await onImportThemeProfile?.(parsed);
+      if (saved === false) throw new Error("主题配置未能保存，当前设置保持不变。");
+      settings = { ...settings, activeTheme: parsed.themeId, ui: { ...settings.ui, themeOverrides: parsed.overrides } };
+      themeOverrides = parsed.overrides;
+      applyTheme(parsed.themeId, root, themeOverrides);
+      updateThemePicker(parsed.themeId);
+      themeProfileStatus.textContent = "主题配置已导入并保存。";
+    } catch (error) {
+      settings = { ...settings, activeTheme: previousTheme, ui: { ...settings.ui, themeOverrides: previousOverrides } };
+      themeOverrides = previousOverrides;
+      applyTheme(previousTheme, root, themeOverrides);
+      updateThemePicker(previousTheme);
+      themeProfileStatus.textContent = error?.message || "导入失败，原主题设置未更改。";
+      console.error("[Anime Tavern UI] theme profile import failed.", error);
+    } finally {
+      importThemeProfile.disabled = false;
+      themeProfileInput.value = "";
+    }
+  });
+  themeProfilePanel.append(themeProfileHeading, exportThemeProfile, importThemeProfile, themeProfileInput, themeProfileStatus);
+  themeEditor.append(themeProfilePanel);
   inspector.append(themeEditor);
 
   const mobileNav = el("nav", "atui-mobile-nav");
