@@ -29,7 +29,6 @@ export function parseInlineMarkdown(source = "") {
   return tokens;
 }
 
-/** Parse a deliberately safe Markdown subset into a DOM-independent block tree. */
 export function parseMarkdownBlocks(source = "") {
   const lines = String(source).replace(/\r\n?/g, "\n").split("\n");
   const blocks = [];
@@ -41,23 +40,27 @@ export function parseMarkdownBlocks(source = "") {
 
   const flushParagraph = () => {
     if (paragraph.length) blocks.push({ type: "paragraph", lines: paragraph });
-    if (quote.length) blocks.push({ type: "quote", text: quote.join("\n") });
+    paragraph = [];
   };
   const flushList = () => {
     if (list) blocks.push(list);
     list = null;
   };
   const flushQuote = () => {
-    if (quote.length) blocks.push({ type: "quote", text: quote.join("\\n") });
+    if (quote.length) blocks.push({ type: "quote", text: quote.join("\n") });
     quote = [];
   };
-        blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
+  const flushTextBlocks = () => {
+    flushParagraph();
+    flushList();
+    flushQuote();
+  };
 
   for (const line of lines) {
     const fenceMatch = line.match(/^\s*(\x60{3,}|~{3,})\s*([\w+-]*)\s*$/);
     if (fence) {
       if (fenceMatch && fenceMatch[1][0] === fence.marker && fenceMatch[1].length >= fence.length) {
-        blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\\n") });
+        blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
         fence = null;
         code = [];
       } else code.push(line);
@@ -74,6 +77,7 @@ export function parseMarkdownBlocks(source = "") {
     const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
     const isQuote = /^>\s?/.test(line);
     const isRule = /^\s*(?:-{3,}|_{3,}|\*{3,})\s*$/.test(line);
+
     if (!line.trim() || heading || unordered || ordered || isQuote || isRule) {
       flushParagraph();
       if (!unordered && !ordered) flushList();
@@ -83,25 +87,35 @@ export function parseMarkdownBlocks(source = "") {
     if (heading) blocks.push({ type: "heading", level: heading[1].length, text: heading[2] });
     else if (unordered || ordered) {
       const kind = unordered ? "unorderedList" : "orderedList";
-      if (!list || list.type !== kind) { flushList(); list = { type: kind, items: [] }; }
+      if (!list || list.type !== kind) {
+        flushList();
+        list = { type: kind, items: [] };
+      }
       list.items.push((unordered ?? ordered)[1]);
     } else if (isQuote) quote.push(line.replace(/^>\s?/, ""));
     else if (isRule) blocks.push({ type: "rule" });
     else paragraph.push(line);
   }
 
-  if (fence) blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\\n") });
+  if (fence) blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
   flushTextBlocks();
   return blocks;
-  if (fence) blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
+}
 
 function appendInline(parent, source) {
   for (const token of parseInlineMarkdown(source)) {
-    if (token.type === "text") { parent.append(document.createTextNode(token.value)); continue; }
+    if (token.type === "text") {
+      parent.append(document.createTextNode(token.value));
+      continue;
+    }
     const tag = ({ strong: "strong", em: "em", del: "del", code: "code", link: "a" })[token.type];
     const node = document.createElement(tag);
     node.textContent = token.value;
-    if (token.type === "link") { node.href = token.href; node.rel = "noopener noreferrer"; node.target = "_blank"; }
+    if (token.type === "link") {
+      node.href = token.href;
+      node.rel = "noopener noreferrer";
+      node.target = "_blank";
+    }
     parent.append(node);
   }
 }
@@ -137,10 +151,10 @@ export function renderMarkdown(source = "") {
       fragment.append(quote);
     } else if (block.type === "codeBlock") {
       const pre = document.createElement("pre");
-      const code = document.createElement("code");
-      if (block.language) code.dataset.language = block.language;
-      code.textContent = block.text;
-      pre.append(code);
+      const codeNode = document.createElement("code");
+      if (block.language) codeNode.dataset.language = block.language;
+      codeNode.textContent = block.text;
+      pre.append(codeNode);
       fragment.append(pre);
     } else if (block.type === "rule") {
       fragment.append(document.createElement("hr"));
