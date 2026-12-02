@@ -37,7 +37,7 @@ test("exports settings and referenced image assets into a portable JSON backup",
 
 test("restores image assets and remaps IDs to the destination asset store", async () => {
   const source = fakeAssetStore();
-  const blob = new Blob(["portrait bytes"], { type: "image/png" });
+  const blob = new Blob([pngBytes("portrait bytes")], { type: "image/png" });
   source.records.set("portrait-1", { id: "portrait-1", blob, type: "image/png", size: blob.size, name: "portrait.png" });
   const serialized = await createSettingsBackup({ ui: { portrait: "asset://portrait-1" } }, source);
   const destination = fakeAssetStore();
