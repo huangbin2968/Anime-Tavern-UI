@@ -20,7 +20,7 @@ A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible envi
 - Character portraits, expressions, scene backgrounds, and local IndexedDB asset storage.
 - Local asset integrity audit: reports missing references, repeated references, and unreferenced candidates; cleanup requires a fresh audit and a reviewable deletion preview.
 - Asset recycle bin: moves only confirmed orphan candidates into a separate IndexedDB store, supports per-item restore, and keeps permanent deletion behind an explicit confirmation API.
-- Read-only asset library health report: checks record/blob metadata consistency, SHA-256 content duplicates when Web Crypto is available, MIME and reference-derived usage categories, active/recycle-bin byte totals, restore ID conflicts, and browser storage quota estimates. Large libraries are inspected in asynchronous batches; unavailable hashing is reported as unverified rather than guessed. No automatic repair, deletion, expiry, or purge is performed.
+- Read-only asset library health report: checks record/blob metadata and image-signature consistency, SHA-256 content duplicates when Web Crypto is available, MIME and reference-derived usage categories, active/recycle-bin byte totals, restore ID conflicts, and browser storage quota estimates. Large libraries are inspected in asynchronous batches; unavailable hashing is reported as unverified rather than guessed. No automatic repair, deletion, expiry, or purge is performed.
 - Portable settings backup and restore, including referenced image assets.
 - Host adapter and optional delegation to native chat controls and message actions.
 - Automated unit tests and extension package-integrity checks run in GitHub Actions.
