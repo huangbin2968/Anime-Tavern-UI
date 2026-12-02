@@ -443,7 +443,7 @@ export function mountShell({
       ensemble.append(support);
     });
     novelCharacter.replaceChildren();
-    if (portraitUrl && (portraitUrl.startsWith("data:image/") || portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
+    if (portraitUrl && (portraitUrl.startsWith("data:image/") || portraitUrl.startsWith("blob:") || portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
       image.src = portraitUrl;
       image.alt = currentSpeaker.name;
@@ -647,7 +647,7 @@ export function mountShell({
           const profile = portraitSettings[other.name] || {};
           const expression = profile.activeExpression || "normal";
           const source = profile.expressions?.[expression] || profile.src || other.avatar || "";
-          if (source && (source.startsWith("data:image/") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
+          if (source && (source.startsWith("data:image/") || source.startsWith("blob:") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
             const image = el("img", "atui-novel-supporting-image");
             image.src = source;
             image.alt = other.name;
