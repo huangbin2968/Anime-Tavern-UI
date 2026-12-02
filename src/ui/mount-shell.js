@@ -6,6 +6,7 @@ import { createThemeProfile, parseThemeProfile } from "../themes/theme-profile.j
 import { shouldAutoScrollToLatest } from "./chat-scroll.js";
 import { getGroupSpeakerHue } from "./group-speaker.js";
 import { findLatestSpeakerMessage } from "./novel-dialogue.js";
+import { isSceneTransitionEnd } from "./scene-transition.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -150,6 +151,7 @@ export function mountShell({
     else novelStage.style.removeProperty("--atui-scene-image");
   };
   novelStage.hidden = true;
+  let sceneTransitionHandler = null;
   const sceneControls = el("div", "atui-novel-scene-controls");
   const sceneLabel = el("label", "atui-novel-scene-select-label", "场景");
   const sceneSelect = el("select", "atui-novel-scene-select");
@@ -1131,13 +1133,31 @@ export function mountShell({
   sceneSelect.addEventListener("change", async () => {
     const previousScene = settings.ui?.scene || "auto";
     novelStage.dataset.scene = sceneSelect.value;
-    novelStage.dataset.sceneTransition = "true";
-    novelStage.addEventListener("animationend", (event) => {
-      if (event.target === novelStage) novelStage.dataset.sceneTransition = "false";
-    }, { once: true });
+    if (sceneTransitionHandler) {
+      novelStage.removeEventListener("animationend", sceneTransitionHandler);
+      sceneTransitionHandler = null;
+    }
+    novelStage.dataset.sceneTransition = "false";
+    const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    if (!reduceMotion) {
+      void novelStage.offsetWidth;
+      novelStage.dataset.sceneTransition = "true";
+      sceneTransitionHandler = (event) => {
+        if (!isSceneTransitionEnd(event.target, novelStage, event.animationName)) return;
+        novelStage.removeEventListener("animationend", sceneTransitionHandler);
+        sceneTransitionHandler = null;
+        novelStage.dataset.sceneTransition = "false";
+      };
+      novelStage.addEventListener("animationend", sceneTransitionHandler);
+    }
     applySceneBackground(sceneSelect.value);
     const saved = await onSceneChange?.(sceneSelect.value);
     if (saved === false) {
+      if (sceneTransitionHandler) {
+        novelStage.removeEventListener("animationend", sceneTransitionHandler);
+        sceneTransitionHandler = null;
+      }
+      novelStage.dataset.sceneTransition = "false";
       sceneSelect.value = previousScene;
       novelStage.dataset.scene = previousScene;
       applySceneBackground(previousScene);
