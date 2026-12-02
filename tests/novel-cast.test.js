@@ -94,3 +94,21 @@ test("focused speaker matching is trimmed and case-insensitive", () => {
   assert.ok(cast.some((speaker) => speaker.name === "ALICE"));
   assert.equal(cast.length, 3);
 });
+
+
+test("uses a dedicated speaking expression only while the character is speaking", async () => {
+  const { resolveNovelExpression } = await import("../src/ui/novel-cast.js");
+  const profile = {
+    activeExpression: "happy",
+    expressions: { happy: "/happy.png", speaking: "/speaking.png" },
+  };
+  assert.equal(resolveNovelExpression(profile, true), "speaking");
+  assert.equal(resolveNovelExpression(profile, false), "happy");
+  assert.equal(profile.activeExpression, "happy");
+});
+
+test("falls back to the saved expression when no speaking portrait exists", async () => {
+  const { resolveNovelExpression } = await import("../src/ui/novel-cast.js");
+  assert.equal(resolveNovelExpression({ activeExpression: "shy", expressions: {} }, true), "shy");
+  assert.equal(resolveNovelExpression({}, false), "normal");
+});
