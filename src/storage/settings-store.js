@@ -35,20 +35,29 @@ function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+function settingsError(message, code) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
 /**
  * Migrations are deliberately additive: older user settings are retained,
  * while newly introduced fields receive safe defaults.
  */
 export function migrateSettings(value = {}) {
-  const source = isRecord(value) ? { ...value } : {};
+  if (!isRecord(value)) {
+    throw settingsError("Stored settings must be an object.", "INVALID_SETTINGS_SCHEMA");
+  }
+  const source = { ...value };
   const hasVersion = Object.prototype.hasOwnProperty.call(source, "schemaVersion");
   const version = hasVersion ? source.schemaVersion : 1;
 
   if (!Number.isInteger(version) || version < 1) {
-    throw new TypeError("Settings schemaVersion must be a positive integer.");
+    throw settingsError("Settings schemaVersion must be a positive integer.", "INVALID_SETTINGS_SCHEMA");
   }
   if (version > SETTINGS_SCHEMA_VERSION) {
-    throw new Error(`Settings schema ${version} is newer than supported schema ${SETTINGS_SCHEMA_VERSION}.`);
+    throw settingsError(`Settings schema ${version} is newer than supported schema ${SETTINGS_SCHEMA_VERSION}.`, "UNSUPPORTED_FUTURE_SCHEMA");
   }
 
   let migrated = source;
@@ -106,16 +115,14 @@ export function createSettingsStore(host) {
           const result = await store.tryGetJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
           stored = result?.found ? result.value : {};
         } else if (typeof store.getJson === "function") {
-          try {
-            stored = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
-          } catch {
-            stored = {};
-          }
+          stored = await store.getJson({ namespace: NAMESPACE, key: SETTINGS_KEY });
         }
       } else if (host.kind === "sillytavern") {
         const context = host.context;
         context.extensionSettings ??= {};
-        stored = context.extensionSettings[NAMESPACE] ?? {};
+        stored = Object.prototype.hasOwnProperty.call(context.extensionSettings, NAMESPACE)
+          ? context.extensionSettings[NAMESPACE]
+          : {};
       }
 
       try {
@@ -124,6 +131,10 @@ export function createSettingsStore(host) {
         recoveryState = null;
         return copy(memorySettings);
       } catch (error) {
+        if (error?.code === "UNSUPPORTED_FUTURE_SCHEMA") {
+          recoveryState = { needed: false, available: false, blocked: true, reason: error.message };
+          throw error;
+        }
         let snapshot;
         try {
           snapshot = await this.loadLastKnownGood();
@@ -195,6 +206,9 @@ export function createSettingsStore(host) {
     },
 
     async save(nextSettings) {
+      if (recoveryState?.needed) {
+        throw new Error("Settings recovery requires explicit confirmation before saving changes.");
+      }
       // Normalize and clone before touching either memory or host persistence.
       const candidate = normalizeSettings(nextSettings);
 
