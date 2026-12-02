@@ -94,6 +94,7 @@ function copy(value) {
 
 export function createSettingsStore(host) {
   let memorySettings = cloneDefaults();
+  let recoveryState = null;
 
   return {
     async load() {
@@ -117,8 +118,63 @@ export function createSettingsStore(host) {
         stored = context.extensionSettings[NAMESPACE] ?? {};
       }
 
-      const candidate = normalizeSettings(stored ?? {});
+      try {
+        const candidate = normalizeSettings(stored ?? {});
+        memorySettings = candidate;
+        recoveryState = null;
+        return copy(memorySettings);
+      } catch (error) {
+        let snapshot;
+        try {
+          snapshot = await this.loadLastKnownGood();
+        } catch (snapshotError) {
+          recoveryState = {
+            needed: true,
+            available: false,
+            reason: error.message,
+            snapshotError: snapshotError.message,
+          };
+          throw error;
+        }
+        if (!snapshot) {
+          recoveryState = { needed: true, available: false, reason: error.message };
+          throw error;
+        }
+        const candidate = normalizeSettings(snapshot);
+        memorySettings = candidate;
+        recoveryState = { needed: true, available: true, reason: error.message };
+        return copy(memorySettings);
+      }
+    },
+
+    getRecoveryState() {
+      return recoveryState ? { ...recoveryState } : { needed: false, available: false };
+    },
+
+    async restoreLastKnownGood() {
+      if (!recoveryState?.needed || !recoveryState.available) {
+        throw new Error("No valid settings recovery snapshot is available.");
+      }
+      const snapshot = await this.loadLastKnownGood();
+      if (!snapshot) throw new Error("No valid settings recovery snapshot is available.");
+      const candidate = normalizeSettings(snapshot);
+      if (host.kind === "tauritavern" && host.api.extension?.store) {
+        await host.api.extension.store.setJson({ namespace: NAMESPACE, key: SETTINGS_KEY, value: candidate });
+      } else if (host.kind === "sillytavern") {
+        const context = host.context;
+        context.extensionSettings ??= {};
+        const previous = context.extensionSettings[NAMESPACE];
+        context.extensionSettings[NAMESPACE] = candidate;
+        try {
+          context.saveSettingsDebounced?.();
+        } catch (error) {
+          if (previous === undefined) delete context.extensionSettings[NAMESPACE];
+          else context.extensionSettings[NAMESPACE] = previous;
+          throw error;
+        }
+      }
       memorySettings = candidate;
+      recoveryState = null;
       return copy(memorySettings);
     },
 
