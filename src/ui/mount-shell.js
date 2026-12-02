@@ -340,10 +340,13 @@ export function mountShell({
     }
     const latestCharacterMessage = [...list].reverse().find((message) => message.isAssistant && message.text);
     const cast = selectNovelCast(list, snapshot.activeCharacter, 3);
-    const currentSpeaker = cast.at(-1) ?? {
+    const lastSpeaker = cast.at(-1) ?? {
       name: latestCharacterMessage?.name || snapshot.activeName || "角色",
       avatar: latestCharacterMessage?.avatar || snapshot.activeCharacter?.avatar || "",
     };
+    const focusedSpeakerName = novelStage.dataset.focusedSpeaker || lastSpeaker.name;
+    const currentSpeaker = cast.find((member) => member.name === focusedSpeakerName) || lastSpeaker;
+    novelStage.dataset.focusedSpeaker = currentSpeaker.name;
     novelName.textContent = currentSpeaker.name;
     novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
@@ -436,6 +439,7 @@ export function mountShell({
         }
         castButton.classList.add("is-active");
         castButton.setAttribute("aria-pressed", "true");
+        novelStage.dataset.focusedSpeaker = member.name;
         novelName.textContent = member.name;
         const selectedPortrait = portraitSettings[member.name]?.src || member.avatar || "";
         const selectedPosition = positionSettings[member.name] || "center";
