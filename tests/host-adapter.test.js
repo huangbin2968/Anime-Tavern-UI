@@ -152,3 +152,29 @@ test("exposes host generation state and subscribes to lifecycle events", () => {
   assert.equal(notified, true);
   dispose();
 });
+
+
+test("maps group chat sender names to matching character avatars", async () => {
+  const { readHostSnapshot } = await import("../src/host/host-adapter.js");
+  const context = {
+    groupId: "g1",
+    groups: [{ id: "g1", name: "冒险小队" }],
+    characters: [
+      { name: "伊莉雅", avatar: "ilya.png" },
+      { name: "莉莉丝", avatar: "lilith.png" },
+    ],
+    chat: [
+      { name: "伊莉雅", mes: "早上好", is_user: false },
+      { name: "玩家", mes: "你好", is_user: true },
+      { name: "莉莉丝", mes: "我也在", is_user: false },
+    ],
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { characterData: true, chatContent: true },
+  });
+  assert.equal(snapshot.isGroup, true);
+  assert.equal(snapshot.activeName, "冒险小队");
+  assert.equal(snapshot.messages[0].avatar, "ilya.png");
+  assert.equal(snapshot.messages[1].avatar, "");
+  assert.equal(snapshot.messages[2].avatar, "lilith.png");
+});
