@@ -2,28 +2,49 @@
  * Build a compact visual-novel cast from the latest assistant speakers.
  * Keeps at most three distinct speakers, ordered from oldest to newest.
  */
-export function selectNovelCast(messages = [], activeCharacter = null, limit = 3) {
+export function selectNovelCast(messages = [], activeCharacter = null, limit = 3, focusedSpeakerName = "") {
   const recent = [];
-  const seen = new Set();
-  for (const message of [...messages].reverse()) {
+  const latestByName = new Map();
+  const lastIndexByName = new Map();
+  const source = Array.isArray(messages) ? messages : [];
+  for (let index = source.length - 1; index >= 0; index -= 1) {
+    const message = source[index];
     if (!message?.isAssistant || !message.name) continue;
-    const key = String(message.name).trim().toLocaleLowerCase();
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    recent.push({
-      name: String(message.name),
+    const name = String(message.name);
+    const key = name.trim().toLocaleLowerCase();
+    if (!key || latestByName.has(key)) continue;
+    const speaker = {
+      name,
       avatar: typeof message.avatar === "string" ? message.avatar : "",
-    });
-    if (recent.length >= Math.max(1, limit)) break;
+    };
+    latestByName.set(key, speaker);
+    lastIndexByName.set(key, index);
+    recent.push(speaker);
   }
-  recent.reverse();
-  if (!recent.length && activeCharacter?.name) {
-    recent.push({
+
+  const max = Math.max(1, Math.floor(Number(limit) || 3));
+  let selected = recent.slice(0, max);
+  const focusedKey = String(focusedSpeakerName ?? "").trim().toLocaleLowerCase();
+  if (focusedKey && !selected.some((speaker) => speaker.name.trim().toLocaleLowerCase() === focusedKey)) {
+    const focusedSpeaker = latestByName.get(focusedKey);
+    if (focusedSpeaker) {
+      selected = [...selected.slice(0, max - 1), focusedSpeaker];
+      selected.sort((a, b) =>
+        (lastIndexByName.get(a.name.trim().toLocaleLowerCase()) ?? -1)
+        - (lastIndexByName.get(b.name.trim().toLocaleLowerCase()) ?? -1)
+      );
+    }
+  } else {
+    selected.reverse();
+  }
+
+  if (!selected.length && activeCharacter?.name) {
+    selected.push({
       name: String(activeCharacter.name),
       avatar: typeof activeCharacter.avatar === "string" ? activeCharacter.avatar : "",
     });
   }
-  return recent;
+  return selected;
 }
 
 
