@@ -26,3 +26,28 @@ test("ignores duplicate speaker names with whitespace and case differences", () 
   ]);
   assert.equal(cast.length, 1);
 });
+
+
+test("assigns supporting cast to slots that do not overlap a left-focused character", async () => {
+  const { assignNovelPositions } = await import("../src/ui/novel-cast.js");
+  assert.deepEqual(
+    assignNovelPositions([{ name: "B" }, { name: "C" }], "left", {}),
+    ["center", "right"],
+  );
+});
+
+test("preserves distinct saved positions and resolves collisions deterministically", async () => {
+  const { assignNovelPositions } = await import("../src/ui/novel-cast.js");
+  assert.deepEqual(
+    assignNovelPositions([{ name: "B" }, { name: "C" }], "center", { B: "right", C: "right" }),
+    ["right", "left"],
+  );
+});
+
+test("falls back safely when the focused position is invalid", async () => {
+  const { assignNovelPositions } = await import("../src/ui/novel-cast.js");
+  assert.deepEqual(
+    assignNovelPositions([{ name: "B" }, { name: "C" }], "unknown", {}),
+    ["left", "right"],
+  );
+});
