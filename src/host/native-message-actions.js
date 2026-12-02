@@ -2,7 +2,7 @@ const ACTION_SELECTORS = {
   edit: [".mes_edit", "[data-message-action='edit']"],
   delete: [".mes_delete", ".mes_del", "[data-message-action='delete']"],
   regenerate: [".mes_continue", ".mes_regenerate", "[data-message-action='regenerate']"],
-  previous: [". swipe_left", ".mes_swipe_left", "[data-message-action='previous']"],
+  previous: [".mes_swipe_left", "[data-message-action='previous']"],
   next: [".mes_swipe", ".mes_swipe_right", "[data-message-action='next']"],
 };
 
