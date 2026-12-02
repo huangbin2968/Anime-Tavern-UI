@@ -1047,3 +1047,14 @@
   .atui-diagnostics-panel { padding:10px; }
   .atui-diagnostics-button { min-height:38px; }
 }
+
+
+/* Permission persistence feedback */
+.atui-permission-status {
+  display:block; margin:8px 0 2px; color:var(--atui-muted);
+  font-size:10px; line-height:1.55; transition:color .18s ease;
+}
+.atui-permission-status[data-state="saving"] { color:var(--atui-muted); }
+.atui-permission-status[data-state="saved"] { color:var(--atui-accent-strong); }
+.atui-permission-status[data-state="error"] { color:#d97777; }
+.atui-permission-row input:disabled { opacity:.55; cursor:wait; }
