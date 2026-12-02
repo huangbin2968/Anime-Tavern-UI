@@ -353,7 +353,7 @@ export function mountShell({
       link.href = url;
       link.download = `anime-tavern-ui-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
-      URL.revokeObjectURL(url);
+      globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
       backupStatus.textContent = "配置备份已生成。";
     } catch (error) {
       backupStatus.textContent = error?.message || "导出失败，请稍后重试。";
@@ -397,7 +397,7 @@ export function mountShell({
   const runDiagnostics = el("button", "atui-diagnostics-button", "检查运行环境");
   runDiagnostics.type = "button";
   const renderDiagnostics = () => {
-    const report = createDiagnosticsReport({ host, settings, nativeChatAvailable });
+    const report = createDiagnosticsReport({ host, settings: { ...settings, permissions }, nativeChatAvailable });
     diagnosticsSummary.textContent = `检查完成：${report.summary.passed} 项正常，${report.summary.warnings} 项需要留意，${report.summary.informational} 项为隐私授权状态。`;
     diagnosticsList.replaceChildren();
     for (const item of report.checks) {
