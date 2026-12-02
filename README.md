@@ -18,6 +18,7 @@ A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible envi
 - Six launch themes, plus validated color and corner-radius overrides.
 - Optional, separately granted character-data and chat-content permissions.
 - Character portraits, expressions, scene backgrounds, and local IndexedDB asset storage.
+- Read-only local asset integrity audit: reports missing references, repeated references, and unreferenced asset candidates without deleting files.
 - Portable settings backup and restore, including referenced image assets.
 - Host adapter and optional delegation to native chat controls and message actions.
 - Automated unit tests and extension package-integrity checks run in GitHub Actions.
@@ -37,7 +38,8 @@ prompts, presets, and model settings remain owned by the host.
 - If both the settings and recovery snapshot are invalid or unavailable, initialization stops without replacing either record with defaults.
 - A newer unsupported settings schema is a hard compatibility stop: an older snapshot is never used as fallback. Host storage read errors are also surfaced instead of being treated as empty settings.
 - When the user confirms recovery, the damaged settings are first copied to a separate quarantine record. If that quarantine write fails, the original settings are not replaced.
-- While recovery is pending, settings writes and orphan-asset cleanup are suspended. This preserves both the damaged configuration and assets that may still be referenced by it until the user confirms recovery.
+- While recovery is pending, settings writes and orphan-asset cleanup are suspended.
+- The manual asset audit compares durable `asset://` references with a complete IndexedDB listing. It ignores external, blob, and inline data URLs; incomplete or ambiguous listings fail closed. The audit is read-only and does not delete orphan candidates. This preserves both the damaged configuration and assets that may still be referenced by it until the user confirms recovery.
 - Recovery preflights referenced local assets before committing the restored settings, so missing/corrupt assets prevent the recovery write.
 
 - Recovery snapshots are a safety copy, not an automatic downgrade mechanism. A configuration declaring a newer unsupported schema is rejected rather than overwritten with an older snapshot.
