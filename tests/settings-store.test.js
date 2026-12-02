@@ -118,3 +118,15 @@ test("persists scene-specific uploaded background data", async () => {
   const restored = await store.load();
   assert.equal(restored.ui.sceneBackgrounds.night, "data:image/webp;base64,AA==");
 });
+
+
+test("persists per-character visual novel action state", async () => {
+  const context = { extensionSettings: {}, saveSettingsDebounced() {} };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const initial = await store.load();
+  await store.save({
+    ...initial,
+    ui: { ...initial.ui, characterActions: { "伊莉雅": "speaking" } },
+  });
+  assert.equal((await store.load()).ui.characterActions["伊莉雅"], "speaking");
+});
