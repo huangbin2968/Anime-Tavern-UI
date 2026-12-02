@@ -82,22 +82,34 @@ export async function openAssetDatabase(indexedDBImpl = globalThis.indexedDB) {
       await transactionDone(tx);
     },
     async moveToTrash(id, trashedAt = Date.now()) {
-      const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
-      const assets = tx.objectStore(OBJECT_STORE);
-      const trash = tx.objectStore(TRASH_STORE);
-      const record = await requestResult(assets.get(id));
-      if (!record) {
-        tx.abort();
-        throw new Error("Asset no longer exists; it was not moved to the recycle bin.");
-      }
-      if (await requestResult(trash.get(id))) {
-        tx.abort();
-        throw new Error("Asset already exists in the recycle bin.");
-      }
-      trash.put({ ...record, trashedAt });
-      assets.delete(id);
-      await transactionDone(tx);
-      return true;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
+        const assets = tx.objectStore(OBJECT_STORE);
+        const trash = tx.objectStore(TRASH_STORE);
+        let failure = null;
+        tx.oncomplete = () => resolve(true);
+        tx.onabort = () => reject(failure || tx.error || new Error("Recycle-bin transaction aborted."));
+        tx.onerror = () => reject(failure || tx.error || new Error("Recycle-bin transaction failed."));
+        const assetRequest = assets.get(id);
+        assetRequest.onsuccess = () => {
+          const record = assetRequest.result;
+          if (!record) {
+            failure = new Error("Asset no longer exists; it was not moved to the recycle bin.");
+            tx.abort();
+            return;
+          }
+          const trashRequest = trash.get(id);
+          trashRequest.onsuccess = () => {
+            if (trashRequest.result) {
+              failure = new Error("Asset already exists in the recycle bin.");
+              tx.abort();
+              return;
+            }
+            trash.put({ ...record, trashedAt });
+            assets.delete(id);
+          };
+        };
+      });
     },
     async listTrash() {
       const tx = db.transaction(TRASH_STORE, "readonly");
@@ -106,23 +118,36 @@ export async function openAssetDatabase(indexedDBImpl = globalThis.indexedDB) {
       return result;
     },
     async restoreFromTrash(id) {
-      const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
-      const assets = tx.objectStore(OBJECT_STORE);
-      const trash = tx.objectStore(TRASH_STORE);
-      const record = await requestResult(trash.get(id));
-      if (!record) {
-        tx.abort();
-        return false;
-      }
-      if (await requestResult(assets.get(id))) {
-        tx.abort();
-        throw new Error("An asset with this identifier already exists; restore was stopped.");
-      }
-      const { trashedAt, ...restored } = record;
-      assets.put(restored);
-      trash.delete(id);
-      await transactionDone(tx);
-      return true;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
+        const assets = tx.objectStore(OBJECT_STORE);
+        const trash = tx.objectStore(TRASH_STORE);
+        let failure = null;
+        let restored = false;
+        tx.oncomplete = () => resolve(restored);
+        tx.onabort = () => reject(failure || tx.error || new Error("Recycle-bin restore aborted."));
+        tx.onerror = () => reject(failure || tx.error || new Error("Recycle-bin restore failed."));
+        const trashRequest = trash.get(id);
+        trashRequest.onsuccess = () => {
+          const record = trashRequest.result;
+          if (!record) {
+            tx.abort();
+            return;
+          }
+          const assetRequest = assets.get(id);
+          assetRequest.onsuccess = () => {
+            if (assetRequest.result) {
+              failure = new Error("An asset with this identifier already exists; restore was stopped.");
+              tx.abort();
+              return;
+            }
+            const { trashedAt, ...restoredRecord } = record;
+            assets.put(restoredRecord);
+            trash.delete(id);
+            restored = true;
+          };
+        };
+      });
     },
     async purgeFromTrash(id) {
       const tx = db.transaction(TRASH_STORE, "readwrite");
