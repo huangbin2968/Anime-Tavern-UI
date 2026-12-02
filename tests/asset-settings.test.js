@@ -102,3 +102,15 @@ test("invalidates data URL cache entries when the referenced asset is collected"
   assert.equal(cache.size, 0);
   assert.equal(store.records.has("old-image"), false);
 });
+
+
+test("keeps cache references for orphan assets whose deletion fails", async () => {
+  const store = fakeAssetStore();
+  store.records.set("orphan", { id: "orphan", blob: new Blob(["orphan"]) });
+  const cache = new Map([["data:image/png;base64,b3JwaGFu", "asset://orphan"]]);
+  store.delete = async () => { throw new Error("storage unavailable"); };
+  const result = await removeUnreferencedAssets({ ui: {} }, store, cache);
+  assert.deepEqual(result, { removed: 0, failed: 1 });
+  assert.equal(cache.get("data:image/png;base64,b3JwaGFu"), "asset://orphan");
+  assert.equal(store.records.has("orphan"), true);
+});
