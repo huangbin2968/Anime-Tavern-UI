@@ -105,6 +105,10 @@ export async function onActivate() {
     });
   } catch (error) {
     console.error("[Anime Tavern UI] initialization failed; host UI was left untouched.", error);
+    revokeAssetUrls?.();
+    revokeAssetUrls = null;
+    void activeAssetStore?.close?.();
+    activeAssetStore = null;
   }
 }
 
