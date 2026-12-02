@@ -132,3 +132,16 @@ test("does not restore private-data permissions without fresh user consent", asy
   assert.equal(restored.permissions.chatContent, false);
   assert.equal(restored.ui.chatMode, "novel");
 });
+
+
+test("refuses to export corrupted stored image bytes", async () => {
+  const store = fakeAssetStore();
+  const invalid = new Blob(["not a png"], { type: "image/png" });
+  store.records.set("broken", {
+    id: "broken", blob: invalid, type: "image/png", size: invalid.size, name: "broken.png",
+  });
+  await assert.rejects(
+    createSettingsBackup({ ui: { portrait: "asset://broken" } }, store),
+    /does not match its declared format/,
+  );
+});
