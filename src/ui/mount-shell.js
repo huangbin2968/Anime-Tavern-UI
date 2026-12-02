@@ -1,4 +1,4 @@
-import { selectNovelCast } from "./novel-cast.js";
+import { assignNovelPositions, selectNovelCast } from "./novel-cast.js";
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 
@@ -411,14 +411,10 @@ export function mountShell({
     const ensemble = novelStage.querySelector(".atui-novel-ensemble");
     ensemble.replaceChildren();
     const supportingMembers = cast.filter((member) => member.name !== currentSpeaker.name).slice(0, 2);
+    const supportingPositions = assignNovelPositions(supportingMembers, currentPosition, positionSettings);
     supportingMembers.forEach((member, index) => {
       const support = el("div", "atui-novel-supporting-character");
-      const preferredPosition = positionSettings[member.name];
-      const fallbackPosition = index === 0 ? "left" : "right";
-      const supportPosition = ["left", "center", "right"].includes(preferredPosition) && preferredPosition !== currentPosition
-        ? preferredPosition
-        : fallbackPosition;
-      support.dataset.position = supportPosition;
+      support.dataset.position = supportingPositions[index];
       support.setAttribute("aria-label", member.name);
       const profile = portraitSettings[member.name] || {};
       const expression = profile.activeExpression || "normal";
@@ -576,13 +572,15 @@ export function mountShell({
         novelName.textContent = member.name;
         const ensemble = novelStage.querySelector(".atui-novel-ensemble");
         ensemble.replaceChildren();
-        cast.filter((other) => other.name !== member.name).slice(0, 2).forEach((other, index) => {
+        const supportingMembers = cast.filter((other) => other.name !== member.name).slice(0, 2);
+        const supportingPositions = assignNovelPositions(
+          supportingMembers,
+          positionSettings[member.name] || "center",
+          positionSettings,
+        );
+        supportingMembers.forEach((other, index) => {
           const support = el("div", "atui-novel-supporting-character");
-          const preferred = positionSettings[other.name];
-          const fallback = index === 0 ? "left" : "right";
-          support.dataset.position = ["left", "center", "right"].includes(preferred) && preferred !== (positionSettings[member.name] || "center")
-            ? preferred
-            : fallback;
+          support.dataset.position = supportingPositions[index];
           support.setAttribute("aria-label", other.name);
           const profile = portraitSettings[other.name] || {};
           const expression = profile.activeExpression || "normal";
