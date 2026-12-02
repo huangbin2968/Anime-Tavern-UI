@@ -5,9 +5,17 @@
   "type": "module",
   "description": "A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible environments.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "pack:check": "npm pack --dry-run"
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "files": [
+    "index.js",
+    "manifest.json",
+    "style.css",
+    "src/",
+    "README.md"
+  ]
 }
