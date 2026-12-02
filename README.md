@@ -26,6 +26,15 @@ A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible envi
 The UI remains an optional presentation layer. Native chat data, character cards, world information,
 prompts, presets, and model settings remain owned by the host.
 
+## Settings migration and recovery
+
+- Settings use an independent `schemaVersion`; it is not the application package version.
+- Legacy settings are normalized in memory and are not silently rewritten during load.
+- Before each settings save, the store writes a detached, versioned last-known-good snapshot to its own recovery key.
+- The snapshot reader validates its format, timestamp, and settings schema before returning a copy.
+- If snapshot persistence fails, the new settings are not committed. Imported backup assets are also rolled back when the settings write fails.
+- Recovery snapshots are a safety copy, not an automatic downgrade mechanism. A configuration declaring a newer unsupported schema is rejected rather than overwritten with an older snapshot.
+
 ## Compatibility status
 
 The manifest entry point and ES-module bootstrap are implemented. TauriTavern and SillyTavern
