@@ -995,6 +995,17 @@ export function mountShell({
         novelCharacter.dataset.actionRun = String(Number(novelCharacter.dataset.actionRun || 0) + 1);
         novelCharacter.dataset.position = selectedPosition;
         novelCharacter.dataset.action = selectedAction;
+        novelCharacter.classList.remove("is-switching");
+        if (shouldAnimateDeparture && !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+          // Restart the incoming portrait transition for each explicit cast switch.
+          void novelCharacter.offsetWidth;
+          novelCharacter.classList.add("is-switching");
+          novelCharacter.addEventListener("animationend", (event) => {
+            if (event.target === novelCharacter && event.animationName === "atui-character-switch-in") {
+              novelCharacter.classList.remove("is-switching");
+            }
+          }, { once: true });
+        }
         novelCharacter.replaceChildren();
         if (selectedPortrait && (selectedPortrait.startsWith("data:image/") || selectedPortrait.startsWith("blob:") || selectedPortrait.startsWith("/") || selectedPortrait.startsWith("http://") || selectedPortrait.startsWith("https://"))) {
           const portrait = el("img", "atui-novel-character-image");
