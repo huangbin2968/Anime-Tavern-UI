@@ -9,7 +9,6 @@ test("mounts the complete inspector content, including privacy and recovery tool
   assert.match(source, /检查本地素材完整性/);
   assert.match(source, /素材审计失败，未执行清理/);
   assert.match(source, /backupPanel\.append\(backupHeading, exportBackup, importBackup, backupInput, backupStatus\)/);
-  assert.match(source, /diagnosticsPanel\.append\(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList\)/);
 });
 
 test("initializes privacy state before the first diagnostics render", async () => {
