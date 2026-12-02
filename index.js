@@ -39,6 +39,10 @@ export async function onActivate() {
         settings.ui = { ...settings.ui, characterPortraits, characterPositions };
         await store.save(settings);
       },
+      onSceneBackgroundChange: async (sceneBackgrounds) => {
+        settings.ui = { ...settings.ui, sceneBackgrounds };
+        await store.save(settings);
+      },
       onSceneChange: async (scene) => {
         settings.ui = { ...settings.ui, scene };
         await store.save(settings);
