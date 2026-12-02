@@ -177,3 +177,25 @@ test("rejects settings written by a newer unsupported schema", async () => {
   const store = createSettingsStore({ kind: "sillytavern", context });
   await assert.rejects(store.load(), /newer than supported schema/);
 });
+
+
+test("persists only safe custom theme colors and bounded radius tokens", async () => {
+  const context = { extensionSettings: {}, saveSettingsDebounced() {} };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const initial = await store.load();
+  await store.save({
+    ...initial,
+    ui: {
+      ...initial.ui,
+      themeOverrides: {
+        colors: { accent: "#ABCDEF", background: "url(javascript:alert(1))", unknown: "#ffffff" },
+        radius: { medium: 18, large: 99, unknown: 12 },
+      },
+    },
+  });
+  const restored = await store.load();
+  assert.deepEqual(restored.ui.themeOverrides, {
+    colors: { accent: "#abcdef" },
+    radius: { medium: "18px" },
+  });
+});
