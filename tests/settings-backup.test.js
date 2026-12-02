@@ -115,3 +115,20 @@ test("rejects duplicate image IDs before writing any assets", async () => {
   await assert.rejects(restoreSettingsBackup(JSON.stringify(duplicate), store), /duplicate/);
   assert.equal(store.records.size, 0);
 });
+
+test("does not restore private-data permissions without fresh user consent", async () => {
+  const store = fakeAssetStore();
+  const backup = {
+    format: "anime-tavern-ui-backup",
+    formatVersion: 1,
+    settings: {
+      permissions: { characterData: true, chatContent: true },
+      ui: { chatMode: "novel" },
+    },
+    assets: [],
+  };
+  const restored = await restoreSettingsBackup(JSON.stringify(backup), store);
+  assert.equal(restored.permissions.characterData, false);
+  assert.equal(restored.permissions.chatContent, false);
+  assert.equal(restored.ui.chatMode, "novel");
+});
