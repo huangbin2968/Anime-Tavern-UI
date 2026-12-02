@@ -429,3 +429,27 @@
 @media (max-width:620px) {
   .atui-novel-expression-select { min-height:30px; max-width:76px; padding:4px 5px; font-size:9px; }
 }
+
+
+/* Per-scene custom background layer */
+.atui-novel-stage::after {
+  background-image:linear-gradient(180deg,rgba(10,10,16,.16),rgba(10,10,16,.62)),var(--atui-scene-image,none);
+  background-size:cover; background-position:center; background-repeat:no-repeat;
+  opacity:.92; z-index:-1;
+}
+.atui-scene-background-upload,.atui-scene-background-reset {
+  display:inline-flex; align-items:center; min-height:30px; padding:4px 8px;
+  border:1px solid var(--atui-border); border-radius:7px;
+  color:var(--atui-text); background:var(--atui-surface-raised);
+  font-size:10px; cursor:pointer;
+}
+.atui-scene-background-input {
+  position:absolute; width:1px; height:1px; opacity:0; overflow:hidden;
+}
+.atui-scene-background-upload:focus-within {
+  outline:2px solid var(--atui-accent-strong); outline-offset:2px;
+}
+@media (max-width:620px) {
+  .atui-novel-scene-controls { display:flex; flex-wrap:wrap; justify-content:flex-end; max-width:72%; gap:4px; }
+  .atui-scene-background-upload,.atui-scene-background-reset { min-height:28px; padding:3px 6px; font-size:9px; }
+}
