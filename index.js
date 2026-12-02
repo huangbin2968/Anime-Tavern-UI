@@ -35,6 +35,10 @@ export async function onActivate() {
           mounted?.update(getSnapshot());
         }
       },
+      onChatModeChange: async (chatMode) => {
+        settings.ui = { ...settings.ui, chatMode };
+        await store.save(settings);
+      },
       onThemeChange: async (activeTheme) => {
         settings.activeTheme = activeTheme;
         await store.save(settings);
