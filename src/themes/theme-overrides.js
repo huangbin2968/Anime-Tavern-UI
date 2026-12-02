@@ -21,7 +21,7 @@ export function normalizeThemeOverrides(value) {
   if (isRecord(value.radius)) {
     for (const token of RADIUS_TOKENS) {
       const raw = value.radius[token];
-      const amount = typeof raw === "string" && /^\\d+(?:\\.\\d+)?px$/.test(raw)
+      const amount = typeof raw === "string" && /^\d+(?:\\.\d+)?px$/.test(raw)
         ? Number.parseFloat(raw)
         : Number(raw);
       if (Number.isFinite(amount) && amount >= 0 && amount <= 32) radius[token] = `${Math.round(amount)}px`;
