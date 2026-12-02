@@ -195,7 +195,7 @@ export function onDisable() {
   activeAssetStore = null;
 }
 
-// Third-party manifests load this file as an ES module; custom manifest hook
-// names are not part of the SillyTavern extension loader contract.
+// Keep the module bootstrap as a fallback for compatible hosts that do not invoke
+// manifest lifecycle hooks. The activation guard makes the manifest hook idempotent.
 void onActivate();
 if (typeof window !== "undefined") window.addEventListener("pagehide", onDisable, { once: true });
