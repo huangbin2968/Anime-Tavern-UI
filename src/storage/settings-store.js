@@ -1,6 +1,9 @@
 const NAMESPACE = "anime-tavern-ui";
 const SETTINGS_KEY = "settings";
+const SNAPSHOT_KEY = "settings-rollback";
+const SNAPSHOT_NAMESPACE = NAMESPACE + "-recovery";
 import { normalizeThemeOverrides } from "../themes/theme-overrides.js";
+import { createSettingsSnapshot, readSettingsSnapshot } from "./settings-snapshot.js";
 export const SETTINGS_SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -114,16 +117,36 @@ export function createSettingsStore(host) {
         stored = context.extensionSettings[NAMESPACE] ?? {};
       }
 
-      memorySettings = normalizeSettings(stored ?? {});
+      const candidate = normalizeSettings(stored ?? {});
+      memorySettings = candidate;
       return copy(memorySettings);
+    },
+
+    async loadLastKnownGood() {
+      let snapshot;
+      if (host.kind === "tauritavern" && host.api.extension?.store) {
+        const store = host.api.extension.store;
+        if (typeof store.tryGetJson === "function") {
+          const result = await store.tryGetJson({ namespace: NAMESPACE, key: SNAPSHOT_KEY });
+          snapshot = result?.found ? result.value : null;
+        } else if (typeof store.getJson === "function") {
+          snapshot = await store.getJson({ namespace: NAMESPACE, key: SNAPSHOT_KEY });
+        }
+      } else if (host.kind === "sillytavern") {
+        snapshot = host.context.extensionSettings?.[SNAPSHOT_NAMESPACE] ?? null;
+      }
+      return snapshot ? readSettingsSnapshot(snapshot) : null;
     },
 
     async save(nextSettings) {
       // Normalize and clone before touching either memory or host persistence.
       const candidate = normalizeSettings(nextSettings);
 
+      const snapshot = createSettingsSnapshot(memorySettings);
       if (host.kind === "tauritavern" && host.api.extension?.store) {
-        await host.api.extension.store.setJson({
+        const store = host.api.extension.store;
+        await store.setJson({ namespace: NAMESPACE, key: SNAPSHOT_KEY, value: snapshot });
+        await store.setJson({
           namespace: NAMESPACE,
           key: SETTINGS_KEY,
           value: candidate,
@@ -132,12 +155,16 @@ export function createSettingsStore(host) {
         const context = host.context;
         context.extensionSettings ??= {};
         const previous = context.extensionSettings[NAMESPACE];
+        const previousSnapshot = context.extensionSettings[SNAPSHOT_NAMESPACE];
+        context.extensionSettings[SNAPSHOT_NAMESPACE] = snapshot;
         context.extensionSettings[NAMESPACE] = candidate;
         try {
           context.saveSettingsDebounced?.();
         } catch (error) {
           if (previous === undefined) delete context.extensionSettings[NAMESPACE];
           else context.extensionSettings[NAMESPACE] = previous;
+          if (previousSnapshot === undefined) delete context.extensionSettings[SNAPSHOT_NAMESPACE];
+          else context.extensionSettings[SNAPSHOT_NAMESPACE] = previousSnapshot;
           throw error;
         }
       }
