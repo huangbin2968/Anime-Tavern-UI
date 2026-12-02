@@ -135,7 +135,14 @@ export async function restoreSettingsBackup(serialized, assetStore) {
       return value;
     }
 
-    return remap(structuredClone(backup.settings));
+    const restoredSettings = remap(structuredClone(backup.settings));
+    // Restoring a backup is not fresh consent to read private character or chat data.
+    restoredSettings.permissions = {
+      ...restoredSettings.permissions,
+      characterData: false,
+      chatContent: false,
+    };
+    return restoredSettings;
   } catch (error) {
     await Promise.allSettled(created.map((id) => assetStore.delete(id)));
     throw error;
