@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 
 export function mountShell({
   host, settings, onThemeChange, onPermissionsChange, initialSnapshot,
-  onSelectCharacter, onSendMessage, onStopGeneration, nativeChatAvailable = false, subscribe,
+  onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
 
@@ -283,6 +283,23 @@ export function mountShell({
       if (message.isEdited) messageMeta.append(el("small", "atui-message-edited", "已编辑"));
       if (message.swipeCount > 1 && message.swipeIndex !== null) messageMeta.append(el("small", "atui-message-swipe", `${message.swipeIndex + 1} / ${message.swipeCount}`));
       if (messageMeta.childNodes.length) body.append(messageMeta);
+      if (message.id !== undefined && typeof onMessageAction === "function") {
+        const actionBar = el("div", "atui-message-actions");
+        const actions = isUser
+          ? [["edit", "编辑"], ["delete", "删除"]]
+          : [["edit", "编辑"], ["delete", "删除"], ["regenerate", "重新生成"], ["previous", "上一条"], ["next", "下一条"]];
+        for (const [action, label] of actions) {
+          const actionButton = el("button", "atui-message-action", label);
+          actionButton.type = "button";
+          actionButton.addEventListener("click", () => {
+            const succeeded = onMessageAction(message.id, action);
+            actionButton.disabled = !succeeded;
+            if (!succeeded) actionButton.title = "当前酒馆未提供此原生操作入口";
+          });
+          actionBar.append(actionButton);
+        }
+        body.append(actionBar);
+      }
       article.append(body);
       messages.append(article);
     }
