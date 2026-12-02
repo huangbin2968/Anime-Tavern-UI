@@ -374,7 +374,35 @@ export function mountShell({
       } else {
         castButton.textContent = [...member.name].slice(0, 1).join("");
       }
-      if (member.name === currentSpeaker.name) castButton.classList.add("is-active");
+      if (member.name === currentSpeaker.name) {
+        castButton.classList.add("is-active");
+        castButton.setAttribute("aria-pressed", "true");
+      } else {
+        castButton.setAttribute("aria-pressed", "false");
+      }
+      castButton.addEventListener("click", () => {
+        for (const sibling of castBar.querySelectorAll(".atui-novel-cast-member")) {
+          sibling.classList.remove("is-active");
+          sibling.setAttribute("aria-pressed", "false");
+        }
+        castButton.classList.add("is-active");
+        castButton.setAttribute("aria-pressed", "true");
+        novelName.textContent = member.name;
+        novelCharacter.replaceChildren();
+        if (member.avatar && (member.avatar.startsWith("/") || member.avatar.startsWith("http://") || member.avatar.startsWith("https://"))) {
+          const portrait = el("img", "atui-novel-character-image");
+          portrait.src = member.avatar;
+          portrait.alt = member.name;
+          portrait.loading = "lazy";
+          portrait.addEventListener("error", () => {
+            portrait.remove();
+            novelCharacter.textContent = [...member.name].slice(0, 1).join("");
+          }, { once: true });
+          novelCharacter.append(portrait);
+        } else {
+          novelCharacter.textContent = [...member.name].slice(0, 1).join("");
+        }
+      });
       castBar.append(castButton);
     }
   }
