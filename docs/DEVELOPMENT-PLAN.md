@@ -30,7 +30,7 @@
 - [x] Refine mobile visual-novel stage: compact touch cast strip, safe-area spacing, portrait/dialogue separation, and landscape layout (runtime host verification pending).
 - [x] Link speaking portraits to the latest speaker when a dedicated speaking-expression asset exists, without overwriting the user's saved expression choice (runtime host verification pending).
 - [x] Harden scene crossfade completion: ignore bubbled child animations, handle rapid scene changes, roll back failed saves, and respect reduced-motion settings (runtime host verification pending).
-- [ ] Character-specific appearance overrides.
+- [x] Character-specific portrait overrides: upload expression assets per character and restore the host avatar without changing saved positions or action preferences (runtime host verification pending).
 - [ ] Settings center, diagnostics, backup and restore.
 - [ ] Real TauriTavern desktop/mobile regression tests.
 
