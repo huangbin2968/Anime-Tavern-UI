@@ -26,7 +26,9 @@ async function activateOnce(generation) {
     const recoveryState = store.getRecoveryState();
     const assetStore = createAssetStore();
     localAssetStore = assetStore;
-    const migrated = await migrateInlineImages(settings, assetStore);
+    const migrated = recoveryState.needed
+      ? { settings, created: [] }
+      : await migrateInlineImages(settings, assetStore);
     if (migrated.created.length) {
       try {
         await store.save(migrated.settings);
@@ -36,8 +38,10 @@ async function activateOnce(generation) {
         throw error;
       }
     }
-    try { await removeUnreferencedAssets(settings, assetStore); }
-    catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
+    if (!recoveryState.needed) {
+      try { await removeUnreferencedAssets(settings, assetStore); }
+      catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
+    }
     let hydrated = await hydrateAssetUrls(settings, assetStore);
     settings = hydrated.settings;
     localRevokeAssetUrls = hydrated.revoke;
