@@ -25,3 +25,23 @@ export function selectNovelCast(messages = [], activeCharacter = null, limit = 3
   }
   return recent;
 }
+
+
+/**
+ * Assign distinct stage slots to supporting characters without overlapping
+ * the focused character. Saved positions are preferred when still available.
+ */
+export function assignNovelPositions(members = [], activePosition = "center", positionSettings = {}) {
+  const slots = ["left", "center", "right"];
+  const focused = slots.includes(activePosition) ? activePosition : "center";
+  const available = slots.filter((slot) => slot !== focused);
+  const used = new Set();
+  return members.slice(0, available.length).map((member, index) => {
+    const preferred = positionSettings?.[member.name];
+    const position = available.includes(preferred) && !used.has(preferred)
+      ? preferred
+      : available.find((slot) => !used.has(slot)) || available[index];
+    used.add(position);
+    return position;
+  });
+}
