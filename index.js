@@ -5,7 +5,7 @@ import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateIn
 import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/settings-backup.js";
 import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
-import { invokeNativeMessageAction } from "./src/host/native-message-actions.js";
+import { invokeNativeMessageAction, getNativeMessageActionAvailability } from "./src/host/native-message-actions.js";
 
 let mounted = null;
 let revokeAssetUrls = null;
@@ -62,6 +62,7 @@ async function activateOnce() {
       onSendMessage: (text) => sendThroughNativeControls(text, findNativeChatControls()),
       onStopGeneration: () => stopThroughNativeControls(findNativeChatControls()),
       onMessageAction: (messageId, action) => invokeNativeMessageAction(messageId, action),
+      onMessageActionAvailability: (messageId) => getNativeMessageActionAvailability(messageId),
       subscribe: (listener) => subscribeHostEvents(host, () => listener(getSnapshot())),
       onExportBackup: async () => createSettingsBackup(
         dehydrateAssetUrls(settings, hydrated.urlToReference),
