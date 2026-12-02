@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onChatModeChange, onSceneChange, onPermissionsChange, initialSnapshot,
+  host, settings, onThemeChange, onChatModeChange, onSceneChange, onPortraitSettingsChange, onPermissionsChange, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -118,6 +118,8 @@ export function mountShell({
   const groupNotice = el("div", "atui-group-notice", "群聊 · 不同角色的消息将分别标记");
   groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
+  const portraitSettings = settings.ui?.characterPortraits ?? {};
+  const positionSettings = settings.ui?.characterPositions ?? {};
   novelStage.hidden = true;
   const sceneControls = el("div", "atui-novel-scene-controls");
   const sceneLabel = el("label", "atui-novel-scene-select-label", "场景");
@@ -136,9 +138,11 @@ export function mountShell({
     el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
     el("div", "atui-novel-cast"),
     sceneControls,
+    el("div", "atui-novel-portrait-tools"),
     el("div", "atui-novel-character", "✦"),
     el("div", "atui-novel-dialogue"),
   );
+  const novelTools = novelStage.querySelector(".atui-novel-portrait-tools");
   const novelDialogue = novelStage.lastChild;
   const novelName = el("strong", "atui-novel-name", "等待角色消息");
   const novelText = el("div", "", "切换到视觉小说模式后，显示当前聊天最近一条角色消息。");
@@ -343,7 +347,9 @@ export function mountShell({
     novelName.textContent = currentSpeaker.name;
     novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
-    const portraitUrl = currentSpeaker.avatar;
+    const portraitUrl = portraitSettings[currentSpeaker.name]?.src || currentSpeaker.avatar;
+    const currentPosition = positionSettings[currentSpeaker.name] || "center";
+    novelCharacter.dataset.position = currentPosition;
     novelCharacter.replaceChildren();
     if (portraitUrl && (portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
@@ -358,6 +364,49 @@ export function mountShell({
     } else {
       novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
     }
+    novelTools.replaceChildren();
+    const portraitInput = el("input", "atui-novel-portrait-input");
+    portraitInput.type = "file";
+    portraitInput.accept = "image/png,image/jpeg,image/webp,image/gif";
+    portraitInput.setAttribute("aria-label", "上传角色独立立绘");
+    const portraitLabel = el("label", "atui-novel-portrait-upload", "上传独立立绘");
+    portraitLabel.append(portraitInput);
+    const positionSelect = el("select", "atui-novel-position-select");
+    positionSelect.setAttribute("aria-label", "角色站位");
+    for (const [value, label] of [["left", "左侧站位"], ["center", "中央站位"], ["right", "右侧站位"]]) {
+      const option = el("option", "", label);
+      option.value = value;
+      positionSelect.append(option);
+    }
+    positionSelect.value = currentPosition;
+    positionSelect.addEventListener("change", () => {
+      positionSettings[currentSpeaker.name] = positionSelect.value;
+      novelCharacter.dataset.position = positionSelect.value;
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+    });
+    portraitInput.addEventListener("change", async () => {
+      const file = portraitInput.files?.[0];
+      if (!file) return;
+      const allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+      if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+        portraitInput.value = "";
+        return;
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      portraitSettings[currentSpeaker.name] = { src: dataUrl, updatedAt: Date.now() };
+      const image = el("img", "atui-novel-character-image");
+      image.src = dataUrl;
+      image.alt = currentSpeaker.name;
+      novelCharacter.replaceChildren(image);
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+      portraitInput.value = "";
+    });
+    novelTools.append(portraitLabel, positionSelect);
     const castBar = novelStage.querySelector(".atui-novel-cast");
     castBar.replaceChildren();
     for (const member of cast) {
