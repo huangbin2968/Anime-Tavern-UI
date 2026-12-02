@@ -574,6 +574,30 @@ export function mountShell({
         castButton.setAttribute("aria-pressed", "true");
         novelStage.dataset.focusedSpeaker = member.name;
         novelName.textContent = member.name;
+        const ensemble = novelStage.querySelector(".atui-novel-ensemble");
+        ensemble.replaceChildren();
+        cast.filter((other) => other.name !== member.name).slice(0, 2).forEach((other, index) => {
+          const support = el("div", "atui-novel-supporting-character");
+          const preferred = positionSettings[other.name];
+          const fallback = index === 0 ? "left" : "right";
+          support.dataset.position = ["left", "center", "right"].includes(preferred) && preferred !== (positionSettings[member.name] || "center")
+            ? preferred
+            : fallback;
+          support.setAttribute("aria-label", other.name);
+          const profile = portraitSettings[other.name] || {};
+          const expression = profile.activeExpression || "normal";
+          const source = profile.expressions?.[expression] || profile.src || other.avatar || "";
+          if (source && (source.startsWith("data:image/") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
+            const image = el("img", "atui-novel-supporting-image");
+            image.src = source;
+            image.alt = other.name;
+            image.loading = "lazy";
+            support.append(image);
+          } else {
+            support.textContent = [...other.name].slice(0, 1).join("");
+          }
+          ensemble.append(support);
+        });
         const selectedProfile = portraitSettings[member.name] || {};
         const selectedExpression = selectedProfile.activeExpression || "normal";
         const selectedPortrait = selectedProfile.expressions?.[selectedExpression] || selectedProfile.src || member.avatar || "";
