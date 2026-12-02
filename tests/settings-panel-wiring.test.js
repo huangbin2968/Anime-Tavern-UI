@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 test("mounts the complete inspector content, including privacy and recovery tools", async () => {
   const source = await readFile(new URL("../src/ui/mount-shell.js", import.meta.url), "utf8");
   assert.match(source, /inspector\.append\([\s\S]*?infoTitle[\s\S]*?profileArt[\s\S]*?accessPanel[\s\S]*?themeEditor[\s\S]*?\);/);
-  assert.match(source, /diagnosticsPanel\.append\(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList\)/);
+  assert.match(source, /diagnosticsPanel\.append\(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList, prepareAssetDeletionButton, assetDeletionStatus, assetDeletionPreviewList, moveAssetsToTrashButton, viewAssetTrashButton, assetTrashStatus, assetTrashList\)/);
   assert.match(source, /检查本地素材完整性/);
   assert.match(source, /素材审计失败，已禁止清理/);\n  assert.match(source, /素材审计失败，已禁止清理/);
   assert.match(source, /生成删除预览/);
