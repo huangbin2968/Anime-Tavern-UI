@@ -13,8 +13,8 @@ function element(id, buttons = {}) {
     querySelector(selector) { return buttons[selector] ?? null; },
   };
 }
-function button(disabled = false) {
-  return { disabled, clicks: 0, click() { this.clicks += 1; } };
+function button(disabled = false, extra = {}) {
+  return { disabled, hidden: false, clicks: 0, click() { this.clicks += 1; }, getAttribute() { return null; }, ...extra };
 }
 function doc(elements) {
   return { querySelectorAll() { return elements; } };
@@ -51,4 +51,41 @@ test("reports per-message action availability", () => {
   assert.deepEqual(getNativeMessageActionAvailability(5, doc([message])), {
     edit: true, delete: false, regenerate: false, previous: false, next: false,
   });
+});
+
+test("skips disabled or detached matching controls and uses the next available candidate", () => {
+  const disabled = button(true);
+  const detached = button(false, { isConnected: false });
+  const usable = button();
+  const message = {
+    dataset: { mesid: "8" },
+    querySelector() { return null; },
+    querySelectorAll(selector) {
+      if (selector === ".mes_edit") return [disabled, detached];
+      if (selector === "[data-message-action='edit']") return [usable];
+      return [];
+    },
+  };
+  assert.equal(findNativeMessageAction(doc([message]), 8, "edit"), usable);
+  assert.equal(invokeNativeMessageAction(8, "edit", doc([message])), true);
+  assert.equal(usable.clicks, 1);
+});
+
+test("rejects aria-disabled and hidden controls", () => {
+  const ariaDisabled = button(false, { getAttribute(name) { return name === "aria-disabled" ? "true" : null; } });
+  const hidden = button(false, { hidden: true });
+  const message = {
+    dataset: { mesid: "9" },
+    querySelector() { return null; },
+    querySelectorAll(selector) {
+      return selector === ".mes_edit" ? [ariaDisabled, hidden] : [];
+    },
+  };
+  assert.equal(findNativeMessageAction(doc([message]), 9, "edit"), null);
+});
+
+test("returns false when a host control throws during click", () => {
+  const broken = button(false, { click() { throw new Error("host control failed"); } });
+  const message = element(10, { ".mes_edit": broken });
+  assert.equal(invokeNativeMessageAction(10, "edit", doc([message])), false);
 });
