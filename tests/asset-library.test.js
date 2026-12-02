@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { inspectAssetLibrary } from "../src/storage/asset-library.js";
 
 function blobRecord(id, bytes = [1, 2, 3], extra = {}) {
-  const blob = new Blob([new Uint8Array(bytes)], { type: "image/png" });
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x00];
+  const blob = new Blob([new Uint8Array([...signature, ...bytes])], { type: "image/png" });
   return {
     id, blob, type: "image/png", size: blob.size, name: id,
     createdAt: 10, metadata: { usage: "character" }, ...extra,
@@ -82,6 +83,18 @@ test("reports missing blobs and inconsistent size or MIME metadata without repai
   assert.equal(report.issues[0].code, "BLOB_METADATA_MISMATCH");
   assert.equal(report.issues[1].code, "BLOB_METADATA_MISMATCH");
   assert.equal(report.policy.automaticRepair, false);
+});
+
+test("detects content whose bytes do not match the declared image format", async () => {
+  const corrupt = new Blob([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])], { type: "image/png" });
+  const record = { id: "corrupt", blob: corrupt, type: "image/png", size: corrupt.size, createdAt: 1, metadata: {} };
+  const report = await inspectAssetLibrary({
+    assetStore: fakeStore([record]),
+    settings: {},
+    cryptoImpl: fakeCrypto,
+  });
+  assert.equal(report.issues[0].code, "BLOB_CONTENT_INVALID");
+  assert.equal(report.complete, false);
 });
 
 test("reports invalid metadata and invalid recycle-bin records", async () => {
