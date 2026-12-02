@@ -12,6 +12,7 @@ let mounted = null;
 let revokeAssetUrls = null;
 let activeAssetStore = null;
 let activationPromise = null;
+let activationGeneration = null;
 const activationGuard = createActivationGuard();
 
 async function activateOnce(generation) {
@@ -210,10 +211,17 @@ async function activateOnce(generation) {
 
 export async function onActivate() {
   if (mounted) return;
-  if (activationPromise) return activationPromise;
+  if (activationPromise && activationGuard.isCurrent(activationGeneration)) return activationPromise;
   const generation = activationGuard.begin();
-  activationPromise = activateOnce(generation).finally(() => { activationPromise = null; });
-  return activationPromise;
+  activationGeneration = generation;
+  const pending = activateOnce(generation).finally(() => {
+    if (activationPromise === pending) {
+      activationPromise = null;
+      activationGeneration = null;
+    }
+  });
+  activationPromise = pending;
+  return pending;
 }
 
 export function onDisable() {
