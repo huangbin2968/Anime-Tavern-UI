@@ -472,3 +472,25 @@
 @keyframes atui-character-exit { from { opacity:1; translate:0 0; } to { opacity:0; translate:-28px 0; } }
 @media (max-width:620px) { .atui-novel-action-select { min-height:30px; max-width:68px; padding:4px 5px; font-size:9px; } }
 @media (prefers-reduced-motion:reduce) { .atui-novel-character[data-action] { animation:none !important; } }
+
+
+/* Scene and expression transitions */
+.atui-novel-stage[data-scene-transition="true"] {
+  animation:atui-scene-crossfade .52s ease both;
+}
+.atui-novel-character-image {
+  animation:atui-portrait-appear .38s ease-out both;
+  will-change:opacity,transform;
+}
+@keyframes atui-scene-crossfade {
+  0% { opacity:.72; filter:brightness(.78); }
+  100% { opacity:1; filter:brightness(1); }
+}
+@keyframes atui-portrait-appear {
+  from { opacity:0; transform:translateY(12px) scale(.985); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .atui-novel-stage[data-scene-transition="true"],
+  .atui-novel-character-image { animation:none !important; }
+}
