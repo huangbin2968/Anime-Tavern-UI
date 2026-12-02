@@ -148,10 +148,18 @@ export function mountShell({
   backgroundLabel.append(backgroundInput);
   const resetBackground = el("button", "atui-scene-background-reset", "恢复默认");
   resetBackground.type = "button";
-  resetBackground.addEventListener("click", () => {
-    delete sceneBackgrounds[sceneSelect.value];
-    applySceneBackground(sceneSelect.value);
-    onSceneBackgroundChange?.(sceneBackgrounds);
+  resetBackground.addEventListener("click", async () => {
+    const scene = sceneSelect.value;
+    const previous = sceneBackgrounds[scene];
+    delete sceneBackgrounds[scene];
+    applySceneBackground(scene);
+    try {
+      await onSceneBackgroundChange?.(sceneBackgrounds);
+    } catch (error) {
+      if (previous !== undefined) sceneBackgrounds[scene] = previous;
+      applySceneBackground(scene);
+      console.error("[Anime Tavern UI] could not reset scene background.", error);
+    }
   });
   backgroundInput.addEventListener("change", async () => {
     const file = backgroundInput.files?.[0];
@@ -167,9 +175,18 @@ export function mountShell({
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-    sceneBackgrounds[sceneSelect.value] = source;
-    applySceneBackground(sceneSelect.value);
-    onSceneBackgroundChange?.(sceneBackgrounds);
+    const scene = sceneSelect.value;
+    const previous = sceneBackgrounds[scene];
+    sceneBackgrounds[scene] = source;
+    try {
+      await onSceneBackgroundChange?.(sceneBackgrounds);
+      applySceneBackground(scene);
+    } catch (error) {
+      if (previous === undefined) delete sceneBackgrounds[scene];
+      else sceneBackgrounds[scene] = previous;
+      applySceneBackground(scene);
+      console.error("[Anime Tavern UI] could not save scene background.", error);
+    }
     backgroundInput.value = "";
     } catch (error) {
       console.error("[Anime Tavern UI] could not read scene background.", error);
@@ -560,20 +577,21 @@ export function mountShell({
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const profile = portraitSettings[currentSpeaker.name] || {};
+      const previousProfile = portraitSettings[currentSpeaker.name];
+      const profile = { ...(previousProfile || {}) };
       profile.expressions = { ...(profile.expressions || {}), [expressionSelect.value]: dataUrl };
       profile.activeExpression = expressionSelect.value;
       if (expressionSelect.value === "normal" || !profile.src) profile.src = dataUrl;
       profile.updatedAt = Date.now();
       portraitSettings[currentSpeaker.name] = profile;
+      await onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
       const image = el("img", "atui-novel-character-image");
       image.src = dataUrl;
       image.alt = currentSpeaker.name;
       novelCharacter.replaceChildren(image);
-      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
       portraitInput.value = "";
       } catch (error) {
-        console.error("[Anime Tavern UI] could not read character portrait.", error);
+        console.error("[Anime Tavern UI] could not save character portrait.", error);
         portraitInput.value = "";
       }
     });
