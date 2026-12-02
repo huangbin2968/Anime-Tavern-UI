@@ -154,7 +154,8 @@ export function mountShell({
     delete sceneBackgrounds[scene];
     applySceneBackground(scene);
     try {
-      await onSceneBackgroundChange?.(sceneBackgrounds);
+      const saved = await onSceneBackgroundChange?.(sceneBackgrounds);
+      if (saved === false) throw new Error("Scene background settings were not saved.");
     } catch (error) {
       if (previous !== undefined) sceneBackgrounds[scene] = previous;
       applySceneBackground(scene);
@@ -179,7 +180,8 @@ export function mountShell({
     const previous = sceneBackgrounds[scene];
     sceneBackgrounds[scene] = source;
     try {
-      await onSceneBackgroundChange?.(sceneBackgrounds);
+      const saved = await onSceneBackgroundChange?.(sceneBackgrounds);
+      if (saved === false) throw new Error("Scene background settings were not saved.");
       applySceneBackground(scene);
     } catch (error) {
       if (previous === undefined) delete sceneBackgrounds[scene];
@@ -584,7 +586,8 @@ export function mountShell({
       if (expressionSelect.value === "normal" || !profile.src) profile.src = dataUrl;
       profile.updatedAt = Date.now();
       portraitSettings[currentSpeaker.name] = profile;
-      await onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
+      const saved = await onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
+      if (saved === false) throw new Error("Character portrait settings were not saved.");
       const image = el("img", "atui-novel-character-image");
       image.src = dataUrl;
       image.alt = currentSpeaker.name;
