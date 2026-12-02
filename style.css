@@ -391,3 +391,29 @@
   .atui-novel-cast { left:8px; top:52px; gap:6px; }
   .atui-novel-cast-member { width:34px; height:34px; border-radius:10px; }
 }
+
+
+/* Independent character portrait tools and stage placement */
+.atui-novel-character[data-position="left"] { left:10%; right:auto; transform:translateX(-50%); }
+.atui-novel-character[data-position="center"] { left:50%; right:auto; transform:translateX(-50%); }
+.atui-novel-character[data-position="right"] { left:90%; right:auto; transform:translateX(-50%); }
+.atui-novel-character:has(.atui-novel-character-image) {
+  position:absolute; bottom:0; display:flex; align-items:flex-end; justify-content:center;
+}
+.atui-novel-portrait-tools {
+  position:absolute; z-index:3; right:14px; bottom:14px;
+  display:flex; align-items:center; gap:8px; padding:7px;
+  border:1px solid var(--atui-border); border-radius:10px;
+  background:color-mix(in srgb,var(--atui-surface) 88%,transparent);
+}
+.atui-novel-portrait-upload,.atui-novel-position-select {
+  min-height:32px; padding:5px 9px; border:1px solid var(--atui-border);
+  border-radius:7px; color:var(--atui-text); background:var(--atui-surface-raised);
+  font-size:10px; cursor:pointer;
+}
+.atui-novel-portrait-input { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+.atui-novel-portrait-upload:focus-within { outline:2px solid var(--atui-accent-strong); outline-offset:2px; }
+@media (max-width:620px) {
+  .atui-novel-portrait-tools { right:7px; bottom:7px; gap:5px; padding:5px; }
+  .atui-novel-portrait-upload,.atui-novel-position-select { min-height:30px; padding:4px 6px; font-size:9px; }
+}
