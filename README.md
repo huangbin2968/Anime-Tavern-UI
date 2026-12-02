@@ -42,6 +42,8 @@ prompts, presets, and model settings remain owned by the host.
 - While recovery is pending, settings writes and orphan-asset cleanup are suspended.
 - The manual asset audit compares durable `asset://` references with a complete IndexedDB listing. It ignores external, blob, and inline data URLs; incomplete or ambiguous listings fail closed.
 - Asset deletion is a separate, explicit workflow. A preview is created only for selected orphan candidates after a complete audit; references and asset metadata are checked again immediately before moving. If any check fails, the operation stops.
+- Runtime startup, settings saves, and backup restore never automatically delete unreferenced assets. The manual workflow is the only cleanup path.
+- Asset audits and deletion previews include active settings, the last-known-good recovery snapshot, and quarantined settings, so resources still needed by recovery data are not treated as orphans.
 - Assets moved to the dedicated IndexedDB recycle-bin store retain their original blobs and metadata. Users can restore items individually. Permanent deletion is a separate API requiring an explicit confirmation flag and is not part of routine cleanup.
 - Batch move failures trigger best-effort rollback of already moved items. No automatic expiry or background purge is performed.
 - Recovery preflights referenced local assets before committing the restored settings, so missing/corrupt assets prevent the recovery write.
