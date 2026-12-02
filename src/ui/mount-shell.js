@@ -4,6 +4,7 @@ import { getTheme, listThemes } from "../themes/registry.js";
 import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-overrides.js";
 import { createThemeProfile, parseThemeProfile } from "../themes/theme-profile.js";
 import { shouldAutoScrollToLatest } from "./chat-scroll.js";
+import { getGroupSpeakerHue } from "./group-speaker.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -622,6 +623,13 @@ export function mountShell({
       if (message.isSystem) continue;
       const isUser = message.isUser;
       const article = el("article", `atui-message ${isUser ? "user" : "assistant"}`);
+      if (snapshot.isGroup && !isUser) {
+        article.classList.add("is-group-speaker");
+        article.style.setProperty(
+          "--atui-speaker-hue",
+          String(getGroupSpeakerHue(message.name || snapshot.activeName || "角色")),
+        );
+      }
       if (!isUser) {
         const avatar = el("span", "atui-message-avatar",
           [...(message.name || snapshot.activeName || "✦")].slice(0, 1).join(""));
