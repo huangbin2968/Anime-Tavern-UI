@@ -36,6 +36,7 @@ prompts, presets, and model settings remain owned by the host.
 - If stored settings are invalid but a valid recovery snapshot exists, startup uses the snapshot in memory and displays an explicit recovery notice; it does not overwrite the original settings until the user confirms recovery.
 - If both the settings and recovery snapshot are invalid or unavailable, initialization stops without replacing either record with defaults.
 - A newer unsupported settings schema is a hard compatibility stop: an older snapshot is never used as fallback. Host storage read errors are also surfaced instead of being treated as empty settings.
+- When the user confirms recovery, the damaged settings are first copied to a separate quarantine record. If that quarantine write fails, the original settings are not replaced.
 - While recovery is pending, settings writes and orphan-asset cleanup are suspended. This preserves both the damaged configuration and assets that may still be referenced by it until the user confirms recovery.
 - Recovery preflights referenced local assets before committing the restored settings, so missing/corrupt assets prevent the recovery write.
 
