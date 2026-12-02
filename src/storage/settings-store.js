@@ -1,5 +1,6 @@
 const NAMESPACE = "anime-tavern-ui";
 const SETTINGS_KEY = "settings";
+import { normalizeThemeOverrides } from "../themes/theme-overrides.js";
 export const SETTINGS_SCHEMA_VERSION = 2;
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -15,6 +16,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     characterPositions: {},
     characterActions: {},
     sceneBackgrounds: {},
+    themeOverrides: { colors: {}, radius: {} },
   },
   permissions: {
     characterData: false,
@@ -68,6 +70,7 @@ function normalizeSettings(value = {}) {
       characterPositions: isRecord(ui.characterPositions) ? ui.characterPositions : {},
       characterActions: isRecord(ui.characterActions) ? ui.characterActions : {},
       sceneBackgrounds: isRecord(ui.sceneBackgrounds) ? ui.sceneBackgrounds : {},
+      themeOverrides: normalizeThemeOverrides(ui.themeOverrides),
     },
     permissions: {
       ...defaults.permissions,
