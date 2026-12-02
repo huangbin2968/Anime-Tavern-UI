@@ -394,3 +394,23 @@ test("propagates host settings read failures instead of treating them as empty d
   await assert.rejects(store.load(), /host storage unavailable/);
   assert.equal(store.getRecoveryState().needed, false);
 });
+
+
+test("rejects a recovery snapshot whose settings schema is newer than supported", async () => {
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: "broken" },
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 999, activeTheme: "future-snapshot" },
+      },
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /schemaVersion must be a positive integer/);
+  assert.equal(store.getRecoveryState().needed, true);
+  assert.equal(store.getRecoveryState().available, false);
+  assert.equal(context.extensionSettings["anime-tavern-ui"].schemaVersion, "broken");
+});
