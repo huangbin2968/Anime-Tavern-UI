@@ -37,7 +37,9 @@
 - [x] Validate restored and exported backup image signatures, enforce the 50 MB serialized file limit, and roll back partially restored assets on failure.
 - [x] Keep legacy data-URL cache entries consistent when orphan asset deletion fails; add regression coverage for retry-safe cleanup.
 - [x] Keep character-data and chat-content permissions disabled after backup restore; require fresh explicit opt-in.
-- [ ] Settings center integration polish and full backup/restore regression.
+- [x] Settings center integration polish: permission save feedback, failed-save rollback, and privacy diagnostics synchronization after permission changes and backup restore.
+- [x] Automated backup/restore regression: image signature and size validation, duplicate/missing asset rejection, ID remapping, private-permission reset, and rollback of partially restored assets.
+- [ ] Real TauriTavern desktop/mobile regression tests.
 - [ ] Real TauriTavern desktop/mobile regression tests.
 
 ## V1.1 — Full customization
