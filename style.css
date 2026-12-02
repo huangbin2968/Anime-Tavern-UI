@@ -648,3 +648,38 @@
   color:var(--atui-text); background:var(--atui-surface-raised); font:inherit; font-size:10px; cursor:pointer;
 }
 .atui-theme-reset:hover { border-color:var(--atui-accent); color:var(--atui-accent-strong); }
+
+
+/* Portable theme profile controls */
+.atui-theme-profile-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--atui-border);
+}
+.atui-theme-profile-panel .atui-section-heading,
+.atui-theme-profile-status {
+  flex-basis: 100%;
+}
+.atui-theme-profile-button {
+  border: 1px solid var(--atui-border);
+  border-radius: var(--atui-radius-small, 8px);
+  padding: 0.5rem 0.75rem;
+  color: var(--atui-text);
+  background: var(--atui-surface-raised);
+  cursor: pointer;
+}
+.atui-theme-profile-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.atui-theme-profile-input {
+  display: none;
+}
+.atui-theme-profile-status {
+  color: var(--atui-muted);
+  line-height: 1.5;
+}
