@@ -25,3 +25,12 @@ test("each theme contains required visual tokens", () => {
 test("unknown theme falls back to black gold", () => {
   assert.equal(getTheme("missing-theme").id, "black-gold");
 });
+
+
+test("six launch themes have distinct identity, palette and shape tokens", () => {
+  const themes = listThemes().map((theme) => getTheme(theme.id));
+  assert.equal(new Set(themes.map((theme) => theme.name)).size, 6);
+  assert.equal(new Set(themes.map((theme) => theme.appearance.colors.accent)).size, 6);
+  assert.equal(new Set(themes.map((theme) => theme.appearance.colors.background)).size, 6);
+  assert.ok(themes.every((theme) => theme.appearance.radius?.medium));
+});
