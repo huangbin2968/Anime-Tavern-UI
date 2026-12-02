@@ -880,3 +880,37 @@
   .atui-novel-character.is-switching[data-action],
   .atui-novel-dialogue { animation:none !important; transition:none !important; }
 }
+
+
+/* Clear visual hierarchy for the active speaker and supporting cast. */
+.atui-novel-ensemble { isolation:isolate; }
+.atui-novel-supporting-character {
+  z-index:1;
+  transition:opacity .18s ease,filter .18s ease,scale .18s ease;
+}
+.atui-novel-supporting-character[data-speaking="true"] {
+  z-index:2;
+  opacity:.9;
+  filter:saturate(1) brightness(1);
+  scale:1.025;
+}
+.atui-novel-character {
+  position:relative;
+  z-index:3;
+  transition:filter .18s ease,opacity .18s ease;
+}
+.atui-novel-character[data-speaking="true"] {
+  filter:drop-shadow(0 0 16px color-mix(in srgb,var(--atui-accent-strong) 24%,transparent));
+}
+.atui-novel-cast-member.is-speaking {
+  border-color:var(--atui-accent-strong);
+  color:var(--atui-text);
+  background:color-mix(in srgb,var(--atui-accent) 18%,var(--atui-surface-raised));
+}
+.atui-novel-cast-member:not(.is-speaking) { opacity:.78; }
+@media (max-width:620px) {
+  .atui-novel-supporting-character[data-speaking="true"] { scale:1.01; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .atui-novel-supporting-character,.atui-novel-character { transition:none !important; }
+}
