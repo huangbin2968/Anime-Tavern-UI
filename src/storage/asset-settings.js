@@ -144,13 +144,17 @@ export async function removeUnreferencedAssets(settings, assetStore, dataUrlCach
   const references = collectAssetReferences(settings);
   const records = await assetStore.list();
   const orphaned = records.filter((record) => !references.has(record.id));
+  const results = await Promise.allSettled(orphaned.map((record) => assetStore.delete(record.id)));
   if (dataUrlCache) {
-    const orphanedReferences = new Set(orphaned.map((record) => `asset://${record.id}`));
+    const deletedReferences = new Set(
+      results.flatMap((result, index) => result.status === "fulfilled"
+        ? [`asset://${orphaned[index].id}`]
+        : []),
+    );
     for (const [dataUrl, reference] of dataUrlCache) {
-      if (orphanedReferences.has(reference)) dataUrlCache.delete(dataUrl);
+      if (deletedReferences.has(reference)) dataUrlCache.delete(dataUrl);
     }
   }
-  const results = await Promise.allSettled(orphaned.map((record) => assetStore.delete(record.id)));
   return {
     removed: results.filter((result) => result.status === "fulfilled").length,
     failed: results.filter((result) => result.status === "rejected").length,
