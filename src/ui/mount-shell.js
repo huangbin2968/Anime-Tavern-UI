@@ -356,7 +356,7 @@ export function mountShell({
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.replaceChildren();
-    if (portraitUrl && (portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
+    if (portraitUrl && (portraitUrl.startsWith("data:image/") || portraitUrl.startsWith("/") || portraitUrl.startsWith("http://") || portraitUrl.startsWith("https://"))) {
       const image = el("img", "atui-novel-character-image");
       image.src = portraitUrl;
       image.alt = currentSpeaker.name;
