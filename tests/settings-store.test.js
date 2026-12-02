@@ -107,3 +107,14 @@ test("keeps per-character expression sets and active expression in settings", as
   assert.equal(restored.ui.characterPortraits["伊莉雅"].activeExpression, "happy");
   assert.equal(restored.ui.characterPortraits["伊莉雅"].expressions.happy, "data:image/webp;base64,BB==");
 });
+
+
+test("persists scene-specific uploaded background data", async () => {
+  const context = { extensionSettings: {}, saveSettingsDebounced() {} };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const initial = await store.load();
+  const sceneBackgrounds = { night: "data:image/webp;base64,AA==" };
+  await store.save({ ...initial, ui: { ...initial.ui, sceneBackgrounds } });
+  const restored = await store.load();
+  assert.equal(restored.ui.sceneBackgrounds.night, "data:image/webp;base64,AA==");
+});
