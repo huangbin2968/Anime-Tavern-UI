@@ -69,3 +69,28 @@ test("enter and exit are recognized as transient visual actions", async () => {
   assert.equal(isTransientNovelAction("idle"), false);
   assert.equal(isTransientNovelAction("speaking"), false);
 });
+
+
+test("keeps a manually focused speaker in the cast after newer speakers push them out", () => {
+  const messages = [
+    { name: "莉莉丝", isAssistant: true, avatar: "/lilith.png", text: "旧发言" },
+    { name: "伊莉雅", isAssistant: true, avatar: "/ilya.png", text: "第二位" },
+    { name: "骑士", isAssistant: true, avatar: "/knight.png", text: "第三位" },
+    { name: "旅人", isAssistant: true, avatar: "/traveler.png", text: "最新发言" },
+  ];
+  const cast = selectNovelCast(messages, null, 3, "莉莉丝");
+  assert.deepEqual(cast.map((speaker) => speaker.name), ["莉莉丝", "骑士", "旅人"]);
+  assert.equal(cast.find((speaker) => speaker.name === "莉莉丝")?.avatar, "/lilith.png");
+});
+
+test("focused speaker matching is trimmed and case-insensitive", () => {
+  const messages = [
+    { name: "ALICE", isAssistant: true, avatar: "/alice.png" },
+    { name: "Bob", isAssistant: true, avatar: "/bob.png" },
+    { name: "Cara", isAssistant: true, avatar: "/cara.png" },
+    { name: "Dora", isAssistant: true, avatar: "/dora.png" },
+  ];
+  const cast = selectNovelCast(messages, null, 3, " alice ");
+  assert.ok(cast.some((speaker) => speaker.name === "ALICE"));
+  assert.equal(cast.length, 3);
+});
