@@ -20,7 +20,8 @@ The permissions are independent. Granting one does not grant the other. Revoking
 ## Native behavior and layout
 
 - Character selection is delegated to the host's native `openCharacterChat()` function.
-- Chat send/stop/regenerate/edit/delete remain owned by the host's native chat controls; the preview composer is deliberately disabled.
+- The optional composer is enabled only when a supported native input and send control are detected. It forwards text by filling the host input and clicking the host's send button; if those controls are unavailable, the composer remains disabled.
+- Stop, regenerate, edit, delete, and swipe actions remain delegated to the host's native controls. Missing or disabled controls fail closed; Anime Tavern UI does not implement a separate generation or message-mutation pipeline.
 - Message text is inserted with `textContent`, never interpreted as extension-provided HTML.
 - TauriTavern layout support is feature-detected. The initial shell uses the host content viewport and safe-area CSS without duplicate keyboard or inset compensation.
 - The UI does not take ownership of the host's `#chat` projection or register a ChatSurface participant.
