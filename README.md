@@ -42,11 +42,8 @@ npm test
 
 ## Remaining V1.0 work
 
-1. Configuration inheritance and source tracing.
-2. Theme schema and theme engine.
-3. Host compatibility adapter with feature detection and safe fallback.
-4. Responsive UI shell and the six launch themes.
-5. Chat presentation modes that preserve native message actions.
-6. Settings, backup/restore, accessibility, and diagnostics.
-
-The host entry point is implemented as an ES module. Final release remains gated on runtime verification against the declared host versions and a successful installation / upgrade / uninstall test.
+1. Finish release packaging and verify every manifest entry point and referenced resource.
+2. Complete startup / disable / re-enable lifecycle regression and storage cleanup checks.
+3. Run automated tests and review the release candidate for security and accessibility regressions.
+4. Verify installation, upgrade, disable, re-enable, and uninstall on supported TauriTavern and SillyTavern builds.
+5. Complete desktop and mobile runtime checks, then publish a tagged V1.0 release only after host verification.
