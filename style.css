@@ -697,3 +697,30 @@
 @media (max-width:620px) {
   .atui-back-to-latest { right:12px; bottom:72px; min-height:34px; }
 }
+
+
+/* Improve touch scrolling and prevent long content from widening the chat. */
+.atui-messages {
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+  -webkit-overflow-scrolling:touch;
+}
+.atui-message-body { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.atui-message-text { min-width:0; overflow-wrap:anywhere; }
+.atui-message-text pre {
+  max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;
+  padding:10px 12px; border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-small); background:var(--atui-background);
+}
+.atui-message-text img,.atui-message-image {
+  max-width:100%; height:auto; object-fit:contain;
+}
+.atui-composer-input { max-width:100%; }
+@media (max-width:620px) {
+  .atui-messages { scrollbar-gutter:auto; }
+  .atui-message { min-width:0; gap:7px; }
+  .atui-message-body { padding:11px 12px; }
+  .atui-message-text { font-size:13px; line-height:1.72; }
+  .atui-message-text pre { font-size:11px; }
+  .atui-composer-input { font-size:16px; }
+}
