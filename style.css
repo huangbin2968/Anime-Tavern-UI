@@ -315,3 +315,57 @@
 @media (prefers-reduced-motion:no-preference) {
   .atui-root .atui-brand-mark { transition:filter .25s ease,transform .25s ease; }
 }
+
+
+/* Visual novel scene presets: backgrounds are CSS-only and contain no remote assets. */
+.atui-novel-stage {
+  --atui-scene-glow:color-mix(in srgb,var(--atui-accent) 24%,transparent);
+  position:relative; isolation:isolate; overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 100%,var(--atui-scene-glow),transparent 55%),
+    linear-gradient(160deg,var(--atui-background),var(--atui-surface));
+}
+.atui-novel-stage::before,.atui-novel-stage::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+}
+.atui-novel-stage::before {
+  opacity:.42;
+  background:radial-gradient(circle at 18% 22%,rgba(255,255,255,.6) 0 1px,transparent 2px),
+    radial-gradient(circle at 78% 17%,rgba(255,255,255,.45) 0 1px,transparent 2px),
+    radial-gradient(circle at 66% 44%,var(--atui-scene-glow) 0 2px,transparent 3px);
+  background-size:170px 140px,210px 180px,260px 210px;
+}
+.atui-novel-stage[data-scene="night"] {
+  background:radial-gradient(ellipse at 72% 18%,#34365e 0,transparent 38%),
+    linear-gradient(155deg,#111629,#24203a 58%,#171421);
+}
+.atui-novel-stage[data-scene="forest"] {
+  background:radial-gradient(ellipse at 50% 100%,#426c4b 0,transparent 48%),
+    linear-gradient(155deg,#102c2a,#1d493d 58%,#172c2b);
+}
+.atui-novel-stage[data-scene="library"] {
+  background:repeating-linear-gradient(90deg,transparent 0 18%,rgba(181,126,67,.10) 18.2% 19%,transparent 19.2% 36%),
+    linear-gradient(155deg,#2c1c19,#563728 55%,#241916);
+}
+.atui-novel-stage[data-scene="sky"] {
+  background:radial-gradient(ellipse at 70% 12%,rgba(255,255,255,.5),transparent 35%),
+    linear-gradient(155deg,#7ba9c9,#b3cde0 54%,#e1d8cb);
+}
+.atui-novel-scene-controls {
+  position:absolute; z-index:2; top:12px; right:14px;
+}
+.atui-novel-scene-select-label {
+  display:flex; align-items:center; gap:7px; color:var(--atui-text); font-size:11px;
+}
+.atui-novel-scene-select {
+  max-width:120px; padding:5px 8px; border:1px solid var(--atui-border);
+  border-radius:8px; color:var(--atui-text); background:rgba(15,15,20,.72);
+}
+.atui-novel-stage[data-scene="sky"] .atui-novel-scene-select-label { color:#182638; }
+@media (prefers-reduced-motion:no-preference) {
+  .atui-novel-stage::before { animation:atui-scene-drift 32s linear infinite alternate; }
+  @keyframes atui-scene-drift { from { transform:translate3d(-1%,0,0); } to { transform:translate3d(1%,1%,0); } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .atui-novel-stage::before { animation:none; }
+}
