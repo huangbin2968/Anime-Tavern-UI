@@ -994,3 +994,56 @@
   .atui-novel-dialogue { max-height:24dvh; padding:8px 11px; }
   .atui-novel-dialogue p { margin-top:4px; line-height:1.45; }
 }
+
+
+/* Privacy-safe runtime diagnostics in the settings center. */
+.atui-diagnostics-panel {
+  display:grid;
+  gap:9px;
+  margin-top:14px;
+  padding:12px;
+  border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-medium,14px);
+  background:color-mix(in srgb,var(--atui-surface-raised) 72%,transparent);
+}
+.atui-diagnostics-summary {
+  margin:0;
+  color:var(--atui-muted);
+  font-size:11px;
+  line-height:1.55;
+}
+.atui-diagnostics-button {
+  justify-self:start;
+  min-height:34px;
+  padding:7px 12px;
+  border:1px solid var(--atui-border);
+  border-radius:999px;
+  color:var(--atui-text);
+  background:var(--atui-surface);
+}
+.atui-diagnostics-list {
+  display:grid;
+  gap:7px;
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.atui-diagnostic-item {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:3px 8px;
+  padding:8px 9px;
+  border:1px solid var(--atui-border);
+  border-radius:10px;
+  background:var(--atui-surface);
+}
+.atui-diagnostic-label { color:var(--atui-text); font-size:11px; }
+.atui-diagnostic-detail { grid-column:1 / -1; color:var(--atui-muted); font-size:10px; line-height:1.45; }
+.atui-diagnostic-status { grid-column:2; grid-row:1; color:var(--atui-muted); font-size:9px; }
+.atui-diagnostic-item.is-ok .atui-diagnostic-status { color:#66c99a; }
+.atui-diagnostic-item.is-warning .atui-diagnostic-status { color:#e5b45c; }
+.atui-diagnostic-item.is-info .atui-diagnostic-status { color:var(--atui-accent-strong); }
+@media (max-width:620px) {
+  .atui-diagnostics-panel { padding:10px; }
+  .atui-diagnostics-button { min-height:38px; }
+}
