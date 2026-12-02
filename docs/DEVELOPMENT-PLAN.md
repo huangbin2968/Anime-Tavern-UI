@@ -34,7 +34,8 @@
 - [x] Roll back unsaved expression selections and restore the previous portrait when host persistence fails (runtime host verification pending).
 - [x] Add privacy-safe runtime diagnostics for host recognition, persistence, native chat controls, host events, IndexedDB, file APIs, reduced-motion support, and explicit permission state (runtime host verification pending).
 - [x] Integrate privacy-safe runtime diagnostics and configuration backup controls in the settings center (runtime host verification pending).
-- [x] Validate restored backup image signatures, enforce the 50 MB serialized file limit, and roll back partially restored assets on failure.
+- [x] Validate restored and exported backup image signatures, enforce the 50 MB serialized file limit, and roll back partially restored assets on failure.
+- [x] Keep legacy data-URL cache entries consistent when orphan asset deletion fails; add regression coverage for retry-safe cleanup.
 - [x] Keep character-data and chat-content permissions disabled after backup restore; require fresh explicit opt-in.
 - [ ] Settings center integration polish and full backup/restore regression.
 - [ ] Real TauriTavern desktop/mobile regression tests.
