@@ -914,3 +914,83 @@
 @media (prefers-reduced-motion:reduce) {
   .atui-novel-supporting-character,.atui-novel-character { transition:none !important; }
 }
+
+
+/* Mobile visual-novel stage: reserve a clear dialogue lane and keep controls reachable. */
+@media (max-width:620px) {
+  .atui-novel-stage {
+    min-height:0;
+    padding:12px 10px max(12px,env(safe-area-inset-bottom));
+    justify-content:flex-end;
+    isolation:isolate;
+  }
+  .atui-novel-scene-label {
+    top:12px; left:12px; z-index:4;
+    max-width:calc(100% - 150px); font-size:8px;
+  }
+  .atui-novel-cast {
+    top:38px; left:50%; z-index:5;
+    flex-direction:row; gap:6px;
+    max-width:calc(100% - 20px); max-height:none;
+    overflow-x:auto; overflow-y:hidden;
+    padding:4px 6px;
+    border:1px solid color-mix(in srgb,var(--atui-border) 75%,transparent);
+    border-radius:999px;
+    background:color-mix(in srgb,var(--atui-surface) 78%,transparent);
+    transform:translateX(-50%);
+    scrollbar-width:none;
+  }
+  .atui-novel-cast::-webkit-scrollbar { display:none; }
+  .atui-novel-cast-member { flex:0 0 34px; }
+  .atui-novel-character:has(.atui-novel-character-image) {
+    width:min(66vw,250px);
+    height:min(38dvh,290px);
+    max-height:calc(100% - 150px);
+  }
+  .atui-novel-character[data-position="left"] { left:28%; }
+  .atui-novel-character[data-position="center"] { left:50%; }
+  .atui-novel-character[data-position="right"] { left:72%; }
+  .atui-novel-supporting-character {
+    width:min(28vw,112px);
+    height:min(25dvh,180px);
+  }
+  .atui-novel-supporting-character[data-position="left"] { left:20%; }
+  .atui-novel-supporting-character[data-position="center"] { left:50%; }
+  .atui-novel-supporting-character[data-position="right"] { left:80%; }
+  .atui-novel-dialogue {
+    position:relative; z-index:4;
+    width:100%; max-height:min(30dvh,220px);
+    overflow-y:auto; overscroll-behavior:contain;
+    padding:12px 13px;
+  }
+  .atui-novel-dialogue p { margin-top:6px; font-size:12px; line-height:1.65; }
+  .atui-novel-portrait-tools {
+    top:76px; right:8px; bottom:auto; left:auto;
+    z-index:6; max-width:calc(100% - 16px);
+    flex-wrap:wrap; justify-content:flex-end;
+  }
+  .atui-novel-scene-controls {
+    top:76px; right:8px; bottom:auto; left:auto;
+    z-index:5; max-width:calc(100% - 16px);
+  }
+}
+@media (max-width:620px) and (orientation:landscape) {
+  .atui-novel-stage { padding:8px 10px; }
+  .atui-novel-character:has(.atui-novel-character-image) {
+    width:min(34vw,190px); height:min(48dvh,210px);
+    max-height:calc(100% - 82px);
+  }
+  .atui-novel-supporting-character { width:min(18vw,100px); height:min(34dvh,150px); }
+  .atui-novel-dialogue {
+    width:min(72%,680px); max-height:27dvh;
+    margin-left:auto; padding:8px 12px;
+  }
+  .atui-novel-dialogue p { font-size:11px; line-height:1.5; }
+  .atui-novel-cast { top:8px; left:8px; transform:none; }
+  .atui-novel-scene-label { top:auto; bottom:8px; left:10px; }
+  .atui-novel-portrait-tools,.atui-novel-scene-controls { top:8px; right:8px; }
+}
+@media (max-height:520px) and (max-width:900px) {
+  .atui-novel-dialogue { max-height:24dvh; padding:8px 11px; }
+  .atui-novel-dialogue p { margin-top:4px; line-height:1.45; }
+}
