@@ -1,4 +1,4 @@
-import { assignNovelPositions, selectNovelCast } from "./novel-cast.js";
+import { assignNovelPositions, normalizeNovelAction, selectNovelCast } from "./novel-cast.js";
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 
@@ -405,7 +405,9 @@ export function mountShell({
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
     const savedAction = actionSettings[currentSpeaker.name];
     const autoSpeaking = savedAction === undefined && novelStage.dataset.autoSpeakingKey === latestMessageKey && lastSpeaker.name === currentSpeaker.name;
-    const currentAction = autoSpeaking ? "speaking" : (["idle", "speaking", "enter", "exit"].includes(savedAction) ? savedAction : "idle");
+    const currentAction = autoSpeaking ? "speaking" : normalizeNovelAction(savedAction);
+    novelCharacter.hidden = false;
+    novelCharacter.dataset.characterName = currentSpeaker.name;
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.dataset.action = currentAction;
     const ensemble = novelStage.querySelector(".atui-novel-ensemble");
@@ -495,8 +497,34 @@ export function mountShell({
     }
     actionSelect.value = currentAction;
     actionSelect.addEventListener("change", () => {
-      actionSettings[currentSpeaker.name] = actionSelect.value;
-      novelCharacter.dataset.action = actionSelect.value;
+      const requestedAction = actionSelect.value;
+      const isTransition = requestedAction === "enter" || requestedAction === "exit";
+      actionSettings[currentSpeaker.name] = normalizeNovelAction(requestedAction);
+      novelCharacter.hidden = false;
+      novelCharacter.dataset.characterName = currentSpeaker.name;
+      novelCharacter.dataset.actionRun = String(Number(novelCharacter.dataset.actionRun || 0) + 1);
+      const actionRun = novelCharacter.dataset.actionRun;
+      novelCharacter.dataset.action = requestedAction;
+      if (requestedAction === "exit") {
+        const finishExit = (event) => {
+          if (event.target !== novelCharacter || event.animationName !== "atui-character-exit") return;
+          novelCharacter.removeEventListener("animationend", finishExit);
+          if (novelCharacter.dataset.actionRun === actionRun && novelCharacter.dataset.action === "exit") {
+            novelCharacter.hidden = true;
+            actionSelect.value = "idle";
+          }
+        };
+        novelCharacter.addEventListener("animationend", finishExit);
+        if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+          novelCharacter.hidden = true;
+          actionSelect.value = "idle";
+        }
+      }
+      if (requestedAction === "enter" && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+        novelCharacter.dataset.action = "idle";
+        actionSelect.value = "idle";
+      }
+      if (isTransition) actionSelect.value = "idle";
       onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings, characterActions: actionSettings });
     });
     const positionSelect = el("select", "atui-novel-position-select");
@@ -603,7 +631,10 @@ export function mountShell({
         const selectedExpression = selectedProfile.activeExpression || "normal";
         const selectedPortrait = selectedProfile.expressions?.[selectedExpression] || selectedProfile.src || member.avatar || "";
         const selectedPosition = positionSettings[member.name] || "center";
-        const selectedAction = ["idle", "speaking", "enter", "exit"].includes(actionSettings[member.name]) ? actionSettings[member.name] : "idle";
+        const selectedAction = normalizeNovelAction(actionSettings[member.name]);
+        novelCharacter.hidden = false;
+        novelCharacter.dataset.characterName = member.name;
+        novelCharacter.dataset.actionRun = String(Number(novelCharacter.dataset.actionRun || 0) + 1);
         novelCharacter.dataset.position = selectedPosition;
         novelCharacter.dataset.action = selectedAction;
         novelCharacter.replaceChildren();
