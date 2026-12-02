@@ -36,7 +36,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets, onPrepareAssetDeletion, onMoveAssetsToTrash, onListAssetTrash, onRestoreAssetTrash,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets, onPrepareAssetDeletion, onMoveAssetsToTrash, onListAssetTrash, onRestoreAssetTrash, onPurgeAssetTrash,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -598,7 +598,43 @@ export function mountShell({
             restore.disabled = false;
           }
         });
-        row.append(title, detail, restore);
+        const permanent = el("button", "atui-diagnostics-button", "永久删除");
+        permanent.type = "button";
+        const confirmPermanent = el("button", "atui-diagnostics-button", "确认永久删除");
+        confirmPermanent.type = "button";
+        confirmPermanent.hidden = true;
+        const cancelPermanent = el("button", "atui-diagnostics-button", "取消");
+        cancelPermanent.type = "button";
+        cancelPermanent.hidden = true;
+        permanent.addEventListener("click", () => {
+          permanent.hidden = true;
+          confirmPermanent.hidden = false;
+          cancelPermanent.hidden = false;
+          assetTrashStatus.textContent = `请再次确认：永久删除“${item.name || item.id}”后无法恢复。`;
+        });
+        cancelPermanent.addEventListener("click", () => {
+          permanent.hidden = false;
+          confirmPermanent.hidden = true;
+          cancelPermanent.hidden = true;
+          assetTrashStatus.textContent = "已取消永久删除；素材仍保留在回收站。";
+        });
+        confirmPermanent.addEventListener("click", async () => {
+          if (typeof onPurgeAssetTrash !== "function") return;
+          confirmPermanent.disabled = true;
+          cancelPermanent.disabled = true;
+          try {
+            await onPurgeAssetTrash(item.id);
+            assetTrashStatus.textContent = `已永久删除素材：${item.name || item.id}。`;
+            viewAssetTrashButton.click();
+          } catch (error) {
+            assetTrashStatus.textContent = `永久删除失败：${error?.message || "素材仍保留在回收站"}`;
+            confirmPermanent.disabled = false;
+            cancelPermanent.disabled = false;
+          }
+        });
+        const actions = el("div", "atui-trash-actions");
+        actions.append(restore, permanent, confirmPermanent, cancelPermanent);
+        row.append(title, detail, actions);
         assetTrashList.append(row);
       }
     } catch (error) {
