@@ -19,8 +19,8 @@
 - [x] Mobile navigation and responsive panel layout.
 - [x] Bubble and visual-novel presentation preview.
 - [x] Opt-in live character list and current chat text adapter.
-- [ ] Native host chat controls and full visual message rendering.
-- [ ] Theme inheritance validation and import/export.
+- [x] Native host chat controls and full visual message rendering foundation (runtime host verification pending).
+- [x] Theme profile import/export with format validation and persistence (runtime host verification pending).
 - [ ] Character-specific appearance overrides.
 - [ ] Settings center, diagnostics, backup and restore.
 - [ ] Real TauriTavern desktop/mobile regression tests.
