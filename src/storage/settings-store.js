@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     scene: "auto",
     characterPortraits: {},
     characterPositions: {},
+    sceneBackgrounds: {},
   },
   permissions: {
     characterData: false,
@@ -36,6 +37,7 @@ function normalizeSettings(value = {}) {
       scene: ["auto", "night", "forest", "library", "sky"].includes(source.ui?.scene) ? source.ui.scene : "auto",
       characterPortraits: source.ui?.characterPortraits && typeof source.ui.characterPortraits === "object" && !Array.isArray(source.ui.characterPortraits) ? source.ui.characterPortraits : {},
       characterPositions: source.ui?.characterPositions && typeof source.ui.characterPositions === "object" && !Array.isArray(source.ui.characterPositions) ? source.ui.characterPositions : {},
+      sceneBackgrounds: source.ui?.sceneBackgrounds && typeof source.ui.sceneBackgrounds === "object" && !Array.isArray(source.ui.sceneBackgrounds) ? source.ui.sceneBackgrounds : {},
     },
     permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
   };
