@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   ui: {
     launcherVisible: true,
     panelOpen: false,
+    chatMode: "bubble",
   },
   permissions: {
     characterData: false,
