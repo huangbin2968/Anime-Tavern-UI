@@ -19,7 +19,7 @@ export function parseInlineMarkdown(source = "") {
     else if (raw.startsWith("\x60")) tokens.push({ type: "code", value: raw.slice(1, -1) });
     else if (raw.startsWith("*") || raw.startsWith("_")) tokens.push({ type: "em", value: raw.slice(1, -1) });
     else {
-      const link = raw.match(/^\\[([^\\]]+)\\]\\(([^)]+)\\)$/);
+      const link = raw.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       const href = link ? safeMarkdownUrl(link[2].trim()) : null;
       tokens.push(href ? { type: "link", value: link[1], href } : { type: "text", value: raw });
     }
