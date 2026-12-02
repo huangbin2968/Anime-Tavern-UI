@@ -129,6 +129,11 @@ export function mountShell({
     messages.scrollTo({ top: messages.scrollHeight, behavior: "smooth" });
     backToLatest.hidden = true;
   });
+  messages.addEventListener("scroll", () => {
+    backToLatest.hidden = shouldAutoScrollToLatest(
+      messages.scrollTop, messages.clientHeight, messages.scrollHeight,
+    );
+  }, { passive: true });
   const groupNotice = el("div", "atui-group-notice", "群聊 · 不同角色的消息将分别标记");
   groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
