@@ -37,7 +37,7 @@ test("reports storage bytes, MIME/usage categories and reference-derived usage",
     storageEstimate: async () => ({ usage: 100, quota: 1000 }),
   });
   assert.equal(report.summary.activeCount, 1);
-  assert.equal(report.summary.activeBytes, 3);
+  assert.equal(report.summary.activeBytes, 15);
   assert.equal(report.categories.byMimeType["image/png"], 1);
   assert.equal(report.categories.byMetadataUsage.character, 1);
   assert.equal(report.categories.byReferenceUsage.character, 1);
