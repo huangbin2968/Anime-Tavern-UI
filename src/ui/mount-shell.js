@@ -36,7 +36,7 @@ function applyTheme(themeId, target, overrides = {}) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery,
+  host, settings, onThemeChange, onThemeCustomizationChange, onImportThemeProfile, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot, recoveryState, onRestoreRecovery, onAuditAssets,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -434,6 +434,51 @@ export function mountShell({
   const diagnosticsList = el("ul", "atui-diagnostics-list");
   const runDiagnostics = el("button", "atui-diagnostics-button", "检查运行环境");
   runDiagnostics.type = "button";
+  const auditAssetsButton = el("button", "atui-diagnostics-button", "检查本地素材完整性");
+  auditAssetsButton.type = "button";
+  const assetAuditStatus = el("p", "atui-diagnostics-summary", "素材审计尚未运行；检查过程只读取配置与素材清单，不会删除文件。");
+  assetAuditStatus.setAttribute("role", "status");
+  const assetAuditList = el("ul", "atui-diagnostics-list");
+  auditAssetsButton.addEventListener("click", async () => {
+    if (typeof onAuditAssets !== "function") {
+      assetAuditStatus.textContent = "素材审计服务不可用；未执行任何清理。";
+      return;
+    }
+    auditAssetsButton.disabled = true;
+    assetAuditStatus.textContent = "正在读取素材引用与本地素材清单…";
+    assetAuditList.replaceChildren();
+    try {
+      const report = await onAuditAssets();
+      const { stored, referenced, missing, orphaned, invalidReferences, repeatedReferences } = report.summary;
+      assetAuditStatus.textContent = `审计完成：素材库 ${stored} 项，配置引用 ${referenced} 项，缺失引用 ${missing} 项，未引用素材 ${orphaned} 项，异常引用 ${invalidReferences} 项，重复引用组 ${repeatedReferences} 组。本次未删除任何素材。`;
+      const appendAuditRows = (items, label, status) => {
+        for (const item of items.slice(0, 30)) {
+          const row = el("li", `atui-diagnostic-item is-${status}`);
+          const title = el("strong", "atui-diagnostic-label", `${label}：${item.id || item.value}`);
+          const detailText = item.paths?.length ? item.paths.join("、") : item.path || "素材库中没有配置引用";
+          const detail = el("span", "atui-diagnostic-detail", detailText);
+          row.append(title, detail);
+          assetAuditList.append(row);
+        }
+        if (items.length > 30) {
+          const more = el("li", "atui-diagnostic-detail", `另有 ${items.length - 30} 项未展开。`);
+          assetAuditList.append(more);
+        }
+      };
+      appendAuditRows(report.missing, "缺失素材", "warning");
+      appendAuditRows(report.invalidReferences, "异常引用", "warning");
+      appendAuditRows(report.orphaned, "未引用素材（候选项）", "ok");
+      if (report.safeToConsiderCleanup) {
+        assetAuditStatus.textContent += " 引用检查完整；未引用素材仅列为候选，仍需进入单独的删除预览与保护流程。";
+      } else {
+        assetAuditStatus.textContent += " 检测到引用异常，禁止据此执行清理。";
+      }
+    } catch (error) {
+      assetAuditStatus.textContent = `素材审计失败，未执行清理：${error?.message || "无法读取完整素材清单"}`;
+    } finally {
+      auditAssetsButton.disabled = false;
+    }
+  });
   const renderDiagnostics = () => {
     const report = createDiagnosticsReport({ host, settings: { ...settings, permissions }, nativeChatAvailable });
     diagnosticsSummary.textContent = `检查完成：${report.summary.passed} 项正常，${report.summary.warnings} 项需要留意，${report.summary.informational} 项为隐私授权状态。`;
@@ -449,7 +494,7 @@ export function mountShell({
     }
   };
   runDiagnostics.addEventListener("click", renderDiagnostics);
-  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList);
+  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList);
   renderDiagnostics();
 
   accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, accessStatus, backupPanel, diagnosticsPanel);
