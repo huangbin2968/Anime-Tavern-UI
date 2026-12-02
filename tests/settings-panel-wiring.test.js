@@ -7,12 +7,19 @@ test("mounts the complete inspector content, including privacy and recovery tool
   assert.match(source, /inspector\.append\([\s\S]*?infoTitle[\s\S]*?profileArt[\s\S]*?accessPanel[\s\S]*?themeEditor[\s\S]*?\);/);
   assert.match(source, /diagnosticsPanel\.append\(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList, auditAssetsButton, assetAuditStatus, assetAuditList, prepareAssetDeletionButton, assetDeletionStatus, assetDeletionPreviewList, moveAssetsToTrashButton, viewAssetTrashButton, assetTrashStatus, assetTrashList\)/);
   assert.match(source, /检查本地素材完整性/);
+  assert.match(source, /检查素材库与存储健康/);
+  assert.match(source, /onInspectAssetLibrary/);
+  assert.match(source, /SHA-256 内容重复/);
+  assert.match(source, /本次仅检查，没有执行任何修复或删除/);
   assert.match(source, /生成删除预览/);
   assert.match(source, /确认移入回收站/);
   assert.match(source, /查看回收站/);
   assert.match(source, /onRestoreAssetTrash/);
   assert.match(source, /确认永久删除/);
   assert.match(source, /onPurgeAssetTrash/);
+  const indexSource = await readFile(new URL("../index.js", import.meta.url), "utf8");
+  assert.match(indexSource, /inspectAssetLibrary\(/);
+  assert.match(indexSource, /onInspectAssetLibrary/);
 
   assert.match(source, /backupPanel\.append\(backupHeading, exportBackup, importBackup, backupInput, backupStatus\)/);
 });
