@@ -23,7 +23,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onPermissionsChange, initialSnapshot,
+  host, settings, onThemeChange, onChatModeChange, onPermissionsChange, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -204,7 +204,11 @@ export function mountShell({
     characters: [], messages: [], activeCharacter: null, activeName: "",
     activeDescription: "", userName: "你", isGroup: false, messageCount: 0,
   };
-  let chatMode = "bubble";
+  let chatMode = settings.ui?.chatMode === "novel" ? "novel" : "bubble";
+  messages.hidden = chatMode === "novel";
+  novelStage.hidden = chatMode !== "novel";
+  modeToggle.textContent = chatMode === "novel" ? "切换气泡模式" : "切换视觉小说模式";
+  modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
   let permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
   let selectedCharacterId = snapshot.activeCharacterId ?? null;
 
@@ -413,6 +417,7 @@ export function mountShell({
     novelStage.hidden = !isNovel;
     modeToggle.textContent = isNovel ? "切换气泡模式" : "切换视觉小说模式";
     modeToggle.setAttribute("aria-pressed", String(isNovel));
+    onChatModeChange?.(chatMode);
   });
   search.addEventListener("input", renderCharacters);
   characterAccess.addEventListener("change", () => {
