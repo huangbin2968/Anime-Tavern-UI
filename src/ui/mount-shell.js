@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, initialSnapshot,
+  host, settings, onThemeChange, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, onExportBackup, onImportBackup, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -118,10 +118,10 @@ export function mountShell({
   const groupNotice = el("div", "atui-group-notice", "群聊 · 不同角色的消息将分别标记");
   groupNotice.hidden = true;
   const novelStage = el("section", "atui-novel-stage");
-  const portraitSettings = settings.ui?.characterPortraits ?? {};
-  const positionSettings = settings.ui?.characterPositions ?? {};
-  const actionSettings = settings.ui?.characterActions ?? {};
-  const sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
+  let portraitSettings = settings.ui?.characterPortraits ?? {};
+  let positionSettings = settings.ui?.characterPositions ?? {};
+  let actionSettings = settings.ui?.characterActions ?? {};
+  let sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
   const applySceneBackground = (scene) => {
     const source = sceneBackgrounds[scene];
     if (source && (source.startsWith("data:image/") || source.startsWith("blob:"))) novelStage.style.setProperty("--atui-scene-image", 'url("' + source + '")');
@@ -265,7 +265,68 @@ export function mountShell({
   chatAccess.checked = settings.permissions?.chatContent === true;
   const chatAccessLabel = el("label", "atui-permission-row");
   chatAccessLabel.append(chatAccess, el("span", "", "允许读取聊天正文"));
-  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel);
+
+  const backupPanel = el("div", "atui-backup-panel");
+  const backupHeading = el("div", "atui-section-heading", "配置备份");
+  const exportBackup = el("button", "atui-backup-button", "导出配置");
+  exportBackup.type = "button";
+  const importBackup = el("button", "atui-backup-button", "导入配置");
+  importBackup.type = "button";
+  const backupInput = el("input", "atui-backup-input");
+  backupInput.type = "file";
+  backupInput.accept = "application/json,.json";
+  backupInput.setAttribute("aria-label", "选择 Anime Tavern UI 配置备份");
+  const backupStatus = el("small", "atui-backup-status", "仅备份 Anime Tavern UI 设置与图片，不包含酒馆聊天数据。");
+  exportBackup.addEventListener("click", async () => {
+    exportBackup.disabled = true;
+    backupStatus.textContent = "正在生成备份…";
+    try {
+      const serialized = await onExportBackup?.();
+      if (typeof serialized !== "string") throw new Error("备份导出服务不可用。");
+      const blob = new Blob([serialized], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = el("a");
+      link.href = url;
+      link.download = `anime-tavern-ui-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      backupStatus.textContent = "配置备份已生成。";
+    } catch (error) {
+      backupStatus.textContent = error?.message || "导出失败，请稍后重试。";
+      console.error("[Anime Tavern UI] backup export failed.", error);
+    } finally { exportBackup.disabled = false; }
+  });
+  importBackup.addEventListener("click", () => backupInput.click());
+  backupInput.addEventListener("change", async () => {
+    const file = backupInput.files?.[0];
+    if (!file) return;
+    if (file.size > 50 * 1024 * 1024) {
+      backupStatus.textContent = "备份文件超过 50 MB 限制。";
+      backupInput.value = "";
+      return;
+    }
+    if (!globalThis.confirm?.("导入将替换当前 Anime Tavern UI 配置。建议先导出当前配置，是否继续？")) {
+      backupInput.value = "";
+      return;
+    }
+    importBackup.disabled = true;
+    backupStatus.textContent = "正在验证并恢复配置…";
+    try {
+      const serialized = await file.text();
+      const restored = await onImportBackup?.(serialized);
+      if (!restored || typeof restored !== "object") throw new Error("配置恢复服务不可用。");
+      applyImportedSettings(restored);
+      backupStatus.textContent = "配置已恢复。";
+    } catch (error) {
+      backupStatus.textContent = error?.message || "导入失败，原配置未更改。";
+      console.error("[Anime Tavern UI] backup import failed.", error);
+    } finally {
+      importBackup.disabled = false;
+      backupInput.value = "";
+    }
+  });
+  backupPanel.append(backupHeading, exportBackup, importBackup, backupInput, backupStatus);
+  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, backupPanel);
   inspector.append(infoTitle, profileArt, profileName, profileSubtitle, infoDivider, infoNote, accessPanel);
 
   const mobileNav = el("nav", "atui-mobile-nav");
@@ -824,8 +885,32 @@ export function mountShell({
     ? subscribe((nextSnapshot) => renderSnapshot(nextSnapshot))
     : null;
 
+
+  function applyImportedSettings(nextSettings) {
+    settings = nextSettings;
+    portraitSettings = settings.ui?.characterPortraits ?? {};
+    positionSettings = settings.ui?.characterPositions ?? {};
+    actionSettings = settings.ui?.characterActions ?? {};
+    sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
+    permissions = { characterData: false, chatContent: false, ...(settings.permissions ?? {}) };
+    characterAccess.checked = permissions.characterData;
+    chatAccess.checked = permissions.chatContent;
+    sceneSelect.value = ["auto", "night", "forest", "library", "sky"].includes(settings.ui?.scene) ? settings.ui.scene : "auto";
+    novelStage.dataset.scene = sceneSelect.value;
+    applySceneBackground(sceneSelect.value);
+    chatMode = settings.ui?.chatMode === "novel" ? "novel" : "bubble";
+    messages.hidden = chatMode === "novel";
+    novelStage.hidden = chatMode !== "novel";
+    modeToggle.textContent = chatMode === "novel" ? "切换气泡模式" : "切换视觉小说模式";
+    modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
+    const theme = applyTheme(settings.activeTheme, root);
+    updateThemePicker(theme.id);
+    renderSnapshot(snapshot);
+  }
+
   return {
     update(nextSnapshot) { renderSnapshot(nextSnapshot); },
+    updateSettings(nextSettings) { applyImportedSettings(nextSettings); },
     setTheme(themeId) {
       const theme = applyTheme(themeId, root);
       updateThemePicker(theme.id);
