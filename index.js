@@ -6,19 +6,23 @@ import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/setti
 import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
 import { invokeNativeMessageAction, getNativeMessageActionAvailability } from "./src/host/native-message-actions.js";
+import { createActivationGuard } from "./src/core/activation-guard.js";
 
 let mounted = null;
 let revokeAssetUrls = null;
 let activeAssetStore = null;
 let activationPromise = null;
+const activationGuard = createActivationGuard();
 
-async function activateOnce() {
+async function activateOnce(generation) {
+  let localAssetStore = null;
+  let localRevokeAssetUrls = null;
   try {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
     let settings = await store.load();
     const assetStore = createAssetStore();
-    activeAssetStore = assetStore;
+    localAssetStore = assetStore;
     const migrated = await migrateInlineImages(settings, assetStore);
     if (migrated.created.length) {
       try {
@@ -33,7 +37,7 @@ async function activateOnce() {
     catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     let hydrated = await hydrateAssetUrls(settings, assetStore);
     settings = hydrated.settings;
-    revokeAssetUrls = hydrated.revoke;
+    localRevokeAssetUrls = hydrated.revoke;
     const dataUrlCache = new Map();
     const persistSettings = async () => {
       const durableSettings = dehydrateAssetUrls(settings, hydrated.urlToReference);
@@ -53,6 +57,15 @@ async function activateOnce() {
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
 
+    if (!activationGuard.isCurrent(generation)) {
+      localRevokeAssetUrls?.();
+      localRevokeAssetUrls = null;
+      await localAssetStore?.close?.();
+      localAssetStore = null;
+      return;
+    }
+    activeAssetStore = localAssetStore;
+    revokeAssetUrls = localRevokeAssetUrls;
     mounted = mountShell({
       host,
       settings,
@@ -188,21 +201,23 @@ async function activateOnce() {
     });
   } catch (error) {
     console.error("[Anime Tavern UI] initialization failed; host UI was left untouched.", error);
-    revokeAssetUrls?.();
-    revokeAssetUrls = null;
-    void activeAssetStore?.close?.();
-    activeAssetStore = null;
+    localRevokeAssetUrls?.();
+    if (revokeAssetUrls === localRevokeAssetUrls) revokeAssetUrls = null;
+    if (activeAssetStore === localAssetStore) activeAssetStore = null;
+    await localAssetStore?.close?.();
   }
 }
 
 export async function onActivate() {
   if (mounted) return;
   if (activationPromise) return activationPromise;
-  activationPromise = activateOnce().finally(() => { activationPromise = null; });
+  const generation = activationGuard.begin();
+  activationPromise = activateOnce(generation).finally(() => { activationPromise = null; });
   return activationPromise;
 }
 
 export function onDisable() {
+  activationGuard.invalidate();
   mounted?.dispose();
   mounted = null;
   revokeAssetUrls?.();
