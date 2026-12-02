@@ -254,3 +254,78 @@ test("does not commit settings when writing the recovery snapshot fails", async 
   assert.equal(values.has("settings"), false);
   assert.equal((await store.load()).activeTheme, "black-gold");
 });
+
+
+test("falls back to a valid snapshot in memory without silently overwriting corrupted settings", async () => {
+  let saves = 0;
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: "broken", activeTheme: "corrupted" },
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 2, activeTheme: "dreamy-girl" },
+      },
+    },
+    saveSettingsDebounced() { saves += 1; },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const loaded = await store.load();
+  assert.equal(loaded.activeTheme, "dreamy-girl");
+  assert.deepEqual(store.getRecoveryState(), {
+    needed: true,
+    available: true,
+    reason: "Settings schemaVersion must be a positive integer.",
+  });
+  assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "corrupted");
+  assert.equal(saves, 0);
+});
+
+test("restores a valid recovery snapshot only after explicit confirmation", async () => {
+  let saves = 0;
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": { schemaVersion: 999, activeTheme: "future-theme" },
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 2, activeTheme: "gothic-night" },
+      },
+    },
+    saveSettingsDebounced() { saves += 1; },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await store.load();
+  const restored = await store.restoreLastKnownGood();
+  assert.equal(restored.activeTheme, "gothic-night");
+  assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "gothic-night");
+  assert.equal(saves, 1);
+  assert.equal(store.getRecoveryState().needed, false);
+});
+
+test("refuses corrupted settings when no valid recovery snapshot exists", async () => {
+  const context = {
+    extensionSettings: { "anime-tavern-ui": { schemaVersion: 999 } },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /newer than supported schema/);
+  assert.equal(store.getRecoveryState().needed, true);
+  assert.equal(store.getRecoveryState().available, false);
+  assert.equal(context.extensionSettings["anime-tavern-ui"].schemaVersion, 999);
+});
+
+test("does not overwrite settings when the recovery snapshot is malformed", async () => {
+  const original = { schemaVersion: 999, activeTheme: "future-theme" };
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": original,
+      "anime-tavern-ui-recovery": { format: "wrong", version: 1 },
+    },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await assert.rejects(store.load(), /newer than supported schema/);
+  assert.equal(store.getRecoveryState().available, false);
+  assert.deepEqual(context.extensionSettings["anime-tavern-ui"], original);
+});
