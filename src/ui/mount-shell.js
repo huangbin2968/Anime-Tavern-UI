@@ -647,6 +647,10 @@ export function mountShell({
   });
   sceneSelect.addEventListener("change", () => {
     novelStage.dataset.scene = sceneSelect.value;
+    novelStage.dataset.sceneTransition = "true";
+    novelStage.addEventListener("animationend", (event) => {
+      if (event.target === novelStage) novelStage.dataset.sceneTransition = "false";
+    }, { once: true });
     applySceneBackground(sceneSelect.value);
     onSceneChange?.(sceneSelect.value);
   });
