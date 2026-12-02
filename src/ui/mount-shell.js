@@ -8,6 +8,7 @@ import { getGroupSpeakerHue } from "./group-speaker.js";
 import { findLatestSpeakerMessage } from "./novel-dialogue.js";
 import { isSceneTransitionEnd } from "./scene-transition.js";
 import { removeCharacterPortraitOverride } from "./novel-portrait.js";
+import { createDiagnosticsReport } from "./diagnostics.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -389,7 +390,31 @@ export function mountShell({
     }
   });
   backupPanel.append(backupHeading, exportBackup, importBackup, backupInput, backupStatus);
-  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, backupPanel);
+  const diagnosticsPanel = el("section", "atui-diagnostics-panel");
+  const diagnosticsHeading = el("div", "atui-section-heading", "运行诊断");
+  const diagnosticsSummary = el("p", "atui-diagnostics-summary", "尚未运行诊断。");
+  const diagnosticsList = el("ul", "atui-diagnostics-list");
+  const runDiagnostics = el("button", "atui-diagnostics-button", "检查运行环境");
+  runDiagnostics.type = "button";
+  const renderDiagnostics = () => {
+    const report = createDiagnosticsReport({ host, settings, nativeChatAvailable });
+    diagnosticsSummary.textContent = `检查完成：${report.summary.passed} 项正常，${report.summary.warnings} 项需要留意，${report.summary.informational} 项为隐私授权状态。`;
+    diagnosticsList.replaceChildren();
+    for (const item of report.checks) {
+      const row = el("li", `atui-diagnostic-item is-${item.status}`);
+      const title = el("strong", "atui-diagnostic-label", item.label);
+      const detail = el("span", "atui-diagnostic-detail", item.detail);
+      const status = el("small", "atui-diagnostic-status",
+        item.status === "ok" ? "正常" : item.status === "warning" ? "注意" : "隐私设置");
+      row.append(title, detail, status);
+      diagnosticsList.append(row);
+    }
+  };
+  runDiagnostics.addEventListener("click", renderDiagnostics);
+  diagnosticsPanel.append(diagnosticsHeading, diagnosticsSummary, runDiagnostics, diagnosticsList);
+  renderDiagnostics();
+
+  accessPanel.append(accessHeading, characterAccessLabel, chatAccessLabel, backupPanel, diagnosticsPanel);
 
   const themeEditor = el("section", "atui-theme-editor");
   themeEditor.append(el("div", "atui-section-heading", "主题外观自定义"));
