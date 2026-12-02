@@ -350,7 +350,9 @@ export function mountShell({
     novelName.textContent = currentSpeaker.name;
     novelText.replaceChildren(renderMarkdown(latestCharacterMessage?.text || "当前聊天还没有角色消息。"));
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
-    const portraitUrl = portraitSettings[currentSpeaker.name]?.src || currentSpeaker.avatar;
+    const portraitProfile = portraitSettings[currentSpeaker.name] || {};
+    const activeExpression = portraitProfile.activeExpression || "normal";
+    const portraitUrl = portraitProfile.expressions?.[activeExpression] || portraitProfile.src || currentSpeaker.avatar;
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
     novelCharacter.dataset.position = currentPosition;
     novelCharacter.replaceChildren();
@@ -374,6 +376,35 @@ export function mountShell({
     portraitInput.setAttribute("aria-label", "上传角色独立立绘");
     const portraitLabel = el("label", "atui-novel-portrait-upload", "上传独立立绘");
     portraitLabel.append(portraitInput);
+    const expressionSelect = el("select", "atui-novel-expression-select");
+    expressionSelect.setAttribute("aria-label", "角色表情");
+    const expressionOptions = [["normal", "普通"], ["happy", "开心"], ["sad", "悲伤"], ["angry", "愤怒"], ["shy", "害羞"], ["surprised", "惊讶"]];
+    for (const [value, label] of expressionOptions) {
+      const option = el("option", "", label);
+      option.value = value;
+      expressionSelect.append(option);
+    }
+    expressionSelect.value = expressionOptions.some(([value]) => value === activeExpression) ? activeExpression : "normal";
+    expressionSelect.addEventListener("change", () => {
+      const profile = portraitSettings[currentSpeaker.name] || {};
+      profile.activeExpression = expressionSelect.value;
+      portraitSettings[currentSpeaker.name] = profile;
+      const selectedImage = profile.expressions?.[profile.activeExpression] || profile.src || currentSpeaker.avatar || "";
+      novelCharacter.replaceChildren();
+      if (selectedImage) {
+        const expressionImage = el("img", "atui-novel-character-image");
+        expressionImage.src = selectedImage;
+        expressionImage.alt = currentSpeaker.name;
+        expressionImage.addEventListener("error", () => {
+          expressionImage.remove();
+          novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+        }, { once: true });
+        novelCharacter.append(expressionImage);
+      } else {
+        novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+      }
+      onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
+    });
     const positionSelect = el("select", "atui-novel-position-select");
     positionSelect.setAttribute("aria-label", "角色站位");
     for (const [value, label] of [["left", "左侧站位"], ["center", "中央站位"], ["right", "右侧站位"]]) {
@@ -401,7 +432,12 @@ export function mountShell({
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      portraitSettings[currentSpeaker.name] = { src: dataUrl, updatedAt: Date.now() };
+      const profile = portraitSettings[currentSpeaker.name] || {};
+      profile.expressions = { ...(profile.expressions || {}), [expressionSelect.value]: dataUrl };
+      profile.activeExpression = expressionSelect.value;
+      if (expressionSelect.value === "normal" || !profile.src) profile.src = dataUrl;
+      profile.updatedAt = Date.now();
+      portraitSettings[currentSpeaker.name] = profile;
       const image = el("img", "atui-novel-character-image");
       image.src = dataUrl;
       image.alt = currentSpeaker.name;
@@ -409,7 +445,7 @@ export function mountShell({
       onPortraitSettingsChange?.({ characterPortraits: portraitSettings, characterPositions: positionSettings });
       portraitInput.value = "";
     });
-    novelTools.append(portraitLabel, positionSelect);
+    novelTools.append(portraitLabel, expressionSelect, positionSelect);
     const castBar = novelStage.querySelector(".atui-novel-cast");
     castBar.replaceChildren();
     for (const member of cast) {
