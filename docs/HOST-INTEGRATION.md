@@ -27,6 +27,6 @@ The permissions are independent. Granting one does not grant the other. Revoking
 
 ## Lifecycle and compatibility
 
-Third-party extension JavaScript is loaded as an ES module from the manifest's `js` entry. The module performs its own guarded activation; arbitrary `activate` / `disable` manifest hook names are not assumed to be called by the standard SillyTavern loader.
+Third-party extension JavaScript is loaded as an ES module from the manifest `js` entry. The manifest declares the standard `hooks.activate` and `hooks.disable` lifecycle functions (`onActivate` and `onDisable`). The module also retains a guarded bootstrap fallback for compatible hosts that do not invoke lifecycle hooks; duplicate activation is prevented. SillyTavern documents `hooks` as an optional manifest field mapping lifecycle events to exported entry-module functions. TauriTavern hook dispatch still requires runtime verification.
 
 The implementation is feature-detected and has not yet been installed in the user's exact TauriTavern build. Compatibility remains provisional until that runtime test is completed.
