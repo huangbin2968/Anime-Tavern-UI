@@ -7,6 +7,7 @@ import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeCon
 import { invokeNativeMessageAction } from "./src/host/native-message-actions.js";
 
 let mounted = null;
+let revokeAssetUrls = null;
 
 export async function onActivate() {
   if (mounted) return;
@@ -22,9 +23,11 @@ export async function onActivate() {
     }
     const hydrated = await hydrateAssetUrls(settings, assetStore);
     settings = hydrated.settings;
+    revokeAssetUrls = hydrated.revoke;
     const dataUrlCache = new Map();
     const persistSettings = async () => {
-      const migratedRuntime = await migrateInlineImages(settings, assetStore, dataUrlCache);
+      const durableSettings = dehydrateAssetUrls(settings, hydrated.urlToReference);
+      const migratedRuntime = await migrateInlineImages(durableSettings, assetStore, dataUrlCache);
       await store.save(migratedRuntime.settings);
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
@@ -88,6 +91,8 @@ export async function onActivate() {
 export function onDisable() {
   mounted?.dispose();
   mounted = null;
+  revokeAssetUrls?.();
+  revokeAssetUrls = null;
 }
 
 // Third-party manifests load this file as an ES module; custom manifest hook
