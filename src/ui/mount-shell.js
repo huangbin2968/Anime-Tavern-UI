@@ -7,6 +7,7 @@ import { shouldAutoScrollToLatest } from "./chat-scroll.js";
 import { getGroupSpeakerHue } from "./group-speaker.js";
 import { findLatestSpeakerMessage } from "./novel-dialogue.js";
 import { isSceneTransitionEnd } from "./scene-transition.js";
+import { removeCharacterPortraitOverride } from "./novel-portrait.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -910,7 +911,45 @@ export function mountShell({
         portraitInput.value = "";
       }
     });
-    novelTools.append(portraitLabel, expressionSelect, actionSelect, positionSelect);
+    const resetPortrait = el("button", "atui-novel-portrait-reset", "恢复默认立绘");
+    resetPortrait.type = "button";
+    resetPortrait.addEventListener("click", async () => {
+      if (resetPortrait.disabled) return;
+      const previousSettings = portraitSettings;
+      const nextSettings = removeCharacterPortraitOverride(portraitSettings, currentSpeaker.name);
+      resetPortrait.disabled = true;
+      try {
+        const saved = await onPortraitSettingsChange?.({
+          characterPortraits: nextSettings,
+          characterPositions: positionSettings,
+          characterActions: actionSettings,
+        });
+        if (saved === false) throw new Error("Character portrait settings were not saved.");
+        portraitSettings = nextSettings;
+        expressionSelect.value = "normal";
+        const fallback = currentSpeaker.avatar || "";
+        novelCharacter.replaceChildren();
+        if (fallback && (fallback.startsWith("data:image/") || fallback.startsWith("blob:") || fallback.startsWith("/") || fallback.startsWith("http://") || fallback.startsWith("https://"))) {
+          const fallbackImage = el("img", "atui-novel-character-image");
+          fallbackImage.src = fallback;
+          fallbackImage.alt = currentSpeaker.name;
+          fallbackImage.loading = "lazy";
+          fallbackImage.addEventListener("error", () => {
+            fallbackImage.remove();
+            novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+          }, { once: true });
+          novelCharacter.append(fallbackImage);
+        } else {
+          novelCharacter.textContent = [...currentSpeaker.name].slice(0, 1).join("");
+        }
+      } catch (error) {
+        portraitSettings = previousSettings;
+        console.error("[Anime Tavern UI] could not reset character portrait.", error);
+      } finally {
+        resetPortrait.disabled = false;
+      }
+    });
+    novelTools.append(portraitLabel, expressionSelect, actionSelect, positionSelect, resetPortrait);
     const castBar = novelStage.querySelector(".atui-novel-cast");
     castBar.replaceChildren();
     for (const member of cast) {
