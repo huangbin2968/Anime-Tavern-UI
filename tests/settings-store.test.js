@@ -307,17 +307,17 @@ test("restores a valid recovery snapshot only after explicit confirmation", asyn
 
 test("refuses corrupted settings when no valid recovery snapshot exists", async () => {
   const context = {
-    extensionSettings: { "anime-tavern-ui": { schemaVersion: 999 } },
+    extensionSettings: { "anime-tavern-ui": { schemaVersion: "broken" } },
   };
   const store = createSettingsStore({ kind: "sillytavern", context });
-  await assert.rejects(store.load(), /newer than supported schema/);
+  await assert.rejects(store.load(), /schemaVersion must be a positive integer/);
   assert.equal(store.getRecoveryState().needed, true);
   assert.equal(store.getRecoveryState().available, false);
-  assert.equal(context.extensionSettings["anime-tavern-ui"].schemaVersion, 999);
+  assert.equal(context.extensionSettings["anime-tavern-ui"].schemaVersion, "broken");
 });
 
 test("does not overwrite settings when the recovery snapshot is malformed", async () => {
-  const original = { schemaVersion: 999, activeTheme: "future-theme" };
+  const original = { schemaVersion: "broken", activeTheme: "future-theme" };
   const context = {
     extensionSettings: {
       "anime-tavern-ui": original,
@@ -325,7 +325,7 @@ test("does not overwrite settings when the recovery snapshot is malformed", asyn
     },
   };
   const store = createSettingsStore({ kind: "sillytavern", context });
-  await assert.rejects(store.load(), /newer than supported schema/);
+  await assert.rejects(store.load(), /schemaVersion must be a positive integer/);
   assert.equal(store.getRecoveryState().available, false);
   assert.deepEqual(context.extensionSettings["anime-tavern-ui"], original);
 });
