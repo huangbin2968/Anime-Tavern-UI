@@ -41,7 +41,7 @@ test("backup restore synchronizes permission controls, status, and privacy diagn
   const applyStart = source.indexOf("function applyImportedSettings(nextSettings)");
   const applyEnd = source.indexOf("\n  return {", applyStart);
   const apply = source.slice(applyStart, applyEnd);
-  assert.match(apply, /permissions = \{ characterData: false, chatContent: false, \[\.\.\.\(settings\.permissions \?\? \{\}\)\] \}/);
+  assert.match(apply, /permissions = \{ characterData: false, chatContent: false, \.\.\.\(settings\.permissions \?\? \{\}\) \}/);
   assert.match(apply, /characterAccess\.checked = permissions\.characterData === true/);
   assert.match(apply, /chatAccess\.checked = permissions\.chatContent === true/);
   assert.match(apply, /accessStatus\.dataset\.state = "saved"/);
