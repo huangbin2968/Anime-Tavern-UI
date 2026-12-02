@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     launcherVisible: true,
     panelOpen: false,
     chatMode: "bubble",
+    scene: "auto",
   },
   permissions: {
     characterData: false,
@@ -30,6 +31,7 @@ function normalizeSettings(value = {}) {
       ...defaults.ui,
       ...(source.ui ?? {}),
       chatMode: source.ui?.chatMode === "novel" ? "novel" : "bubble",
+      scene: ["auto", "night", "forest", "library", "sky"].includes(source.ui?.scene) ? source.ui.scene : "auto",
     },
     permissions: { ...defaults.permissions, ...(source.permissions ?? {}) },
   };
