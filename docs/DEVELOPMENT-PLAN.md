@@ -35,6 +35,7 @@
 - [x] Add privacy-safe runtime diagnostics for host recognition, persistence, native chat controls, host events, IndexedDB, file APIs, reduced-motion support, and explicit permission state (runtime host verification pending).
 - [x] Integrate privacy-safe runtime diagnostics and configuration backup controls in the settings center (runtime host verification pending).
 - [x] Validate restored backup image signatures, enforce the 50 MB serialized file limit, and roll back partially restored assets on failure.
+- [x] Keep character-data and chat-content permissions disabled after backup restore; require fresh explicit opt-in.
 - [ ] Settings center integration polish and full backup/restore regression.
 - [ ] Real TauriTavern desktop/mobile regression tests.
 
