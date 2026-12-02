@@ -199,3 +199,27 @@ test("persists only safe custom theme colors and bounded radius tokens", async (
     radius: { medium: "18px" },
   });
 });
+
+
+test("rejects malformed schema versions instead of silently treating them as legacy", async () => {
+  for (const schemaVersion of ["999", 2.5, 0, -1, null]) {
+    const context = {
+      extensionSettings: {
+        "anime-tavern-ui": { schemaVersion, activeTheme: "future-theme" },
+      },
+    };
+    const store = createSettingsStore({ kind: "sillytavern", context });
+    await assert.rejects(store.load(), /schemaVersion must be a positive integer/);
+  }
+});
+
+test("does not mutate the persisted legacy settings while normalizing a load", async () => {
+  const legacy = { activeTheme: "gothic-night", ui: { panelOpen: true } };
+  const context = { extensionSettings: { "anime-tavern-ui": legacy } };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const loaded = await store.load();
+  assert.equal(loaded.schemaVersion, 2);
+  assert.equal(legacy.schemaVersion, undefined);
+  assert.equal(legacy.ui.launcherVisible, undefined);
+  assert.equal(legacy.activeTheme, "gothic-night");
+});
