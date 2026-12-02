@@ -120,6 +120,11 @@ export async function onActivate() {
         settings.ui = { ...settings.ui, chatMode };
         await persistSettings();
       },
+      onThemeCustomizationChange: async (themeOverrides) => {
+        settings.ui = { ...settings.ui, themeOverrides };
+        try { await persistSettings(); }
+        catch (error) { console.error("[Anime Tavern UI] could not save theme customization.", error); return false; }
+      },
       onThemeChange: async (activeTheme) => {
         settings.activeTheme = activeTheme;
         await persistSettings();
