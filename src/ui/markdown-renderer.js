@@ -1,4 +1,4 @@
-const INLINE_TOKEN = /(\\*\\*[^*]+\\*\\*|__[^_]+__|\\*[^*\\n]+\\*|_[^_\\n]+_|~~[^~]+~~|\\x60[^\\x60]+\\x60|\\[[^\\]]+\\]\\([^)]+\\))/g;
+const INLINE_TOKEN = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*|_[^_\n]+_|~~[^~]+~~|\x60[^\x60]+\x60|\[[^\]]+\]\([^)]+\))/g;
 
 export function safeMarkdownUrl(value) {
   try {
@@ -41,7 +41,7 @@ export function parseMarkdownBlocks(source = "") {
 
   const flushParagraph = () => {
     if (paragraph.length) blocks.push({ type: "paragraph", lines: paragraph });
-    paragraph = [];
+    if (quote.length) blocks.push({ type: "quote", text: quote.join("\n") });
   };
   const flushList = () => {
     if (list) blocks.push(list);
@@ -51,7 +51,7 @@ export function parseMarkdownBlocks(source = "") {
     if (quote.length) blocks.push({ type: "quote", text: quote.join("\\n") });
     quote = [];
   };
-  const flushTextBlocks = () => { flushParagraph(); flushList(); flushQuote(); };
+        blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
 
   for (const line of lines) {
     const fenceMatch = line.match(/^\s*(\x60{3,}|~{3,})\s*([\w+-]*)\s*$/);
@@ -93,7 +93,7 @@ export function parseMarkdownBlocks(source = "") {
   if (fence) blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\\n") });
   flushTextBlocks();
   return blocks;
-}
+  if (fence) blocks.push({ type: "codeBlock", language: fence.language, text: code.join("\n") });
 
 function appendInline(parent, source) {
   for (const token of parseInlineMarkdown(source)) {
