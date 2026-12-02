@@ -7,6 +7,7 @@ import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
 import { invokeNativeMessageAction, getNativeMessageActionAvailability } from "./src/host/native-message-actions.js";
 import { createActivationGuard } from "./src/core/activation-guard.js";
+import { disposeActivationResources } from "./src/core/dispose-activation.js";
 
 let mounted = null;
 let revokeAssetUrls = null;
@@ -226,12 +227,18 @@ export async function onActivate() {
 
 export function onDisable() {
   activationGuard.invalidate();
-  mounted?.dispose();
+  const activeMount = mounted;
+  const releaseAssetUrls = revokeAssetUrls;
+  const assetStore = activeAssetStore;
   mounted = null;
-  revokeAssetUrls?.();
   revokeAssetUrls = null;
-  void activeAssetStore?.close?.();
   activeAssetStore = null;
+  disposeActivationResources({
+    disposeUi: () => activeMount?.dispose(),
+    revokeAssets: () => releaseAssetUrls?.(),
+    closeAssetStore: () => assetStore?.close?.(),
+    onError: (error) => console.error("[Anime Tavern UI] cleanup failed.", error),
+  });
 }
 
 // Keep the module bootstrap as a fallback for compatible hosts that do not invoke
