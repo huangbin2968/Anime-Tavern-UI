@@ -1,0 +1,28 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { selectNovelCast } from "../src/ui/novel-cast.js";
+
+test("selects up to three distinct recent assistant speakers in chat order", () => {
+  const cast = selectNovelCast([
+    { name: "伊莉雅", isAssistant: true, avatar: "/ilya.png" },
+    { name: "玩家", isAssistant: false },
+    { name: "莉莉丝", isAssistant: true, avatar: "/lilith.png" },
+    { name: "伊莉雅", isAssistant: true, avatar: "/ilya.png" },
+    { name: "骑士", isAssistant: true, avatar: "/knight.png" },
+  ]);
+  assert.deepEqual(cast.map((item) => item.name), ["莉莉丝", "伊莉雅", "骑士"]);
+});
+
+test("falls back to active character when no assistant message exists", () => {
+  assert.deepEqual(selectNovelCast([], { name: "测试角色", avatar: "/test.png" }), [
+    { name: "测试角色", avatar: "/test.png" },
+  ]);
+});
+
+test("ignores duplicate speaker names with whitespace and case differences", () => {
+  const cast = selectNovelCast([
+    { name: "Ilya", isAssistant: true },
+    { name: " ilya ", isAssistant: true },
+  ]);
+  assert.equal(cast.length, 1);
+});
