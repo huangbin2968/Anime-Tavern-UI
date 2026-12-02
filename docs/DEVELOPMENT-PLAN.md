@@ -68,6 +68,7 @@
 - [x] Manifest entry points and activation / disable hook declarations are covered by automated tests.
 - [x] Startup generation guard prevents a delayed initialization from mounting after disable.
 - [x] Re-enable can supersede an invalidated pending startup without its stale completion clearing the new activation.
+- [x] Define a minimal runtime package allowlist and run `npm pack --dry-run` in CI; verified 35 runtime/package files are included and development tests are excluded.
 - [ ] Validate installation, upgrade, disable, re-enable, and uninstall in real TauriTavern and SillyTavern builds.
 - [ ] Validate desktop and mobile layouts and native chat interactions in real host runtimes.
 - [ ] Create a tagged release only after the host verification items above pass.
