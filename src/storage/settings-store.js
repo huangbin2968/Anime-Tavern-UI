@@ -38,8 +38,12 @@ function isRecord(value) {
  */
 export function migrateSettings(value = {}) {
   const source = isRecord(value) ? { ...value } : {};
-  const version = Number.isInteger(source.schemaVersion) ? source.schemaVersion : 1;
+  const hasVersion = Object.prototype.hasOwnProperty.call(source, "schemaVersion");
+  const version = hasVersion ? source.schemaVersion : 1;
 
+  if (!Number.isInteger(version) || version < 1) {
+    throw new TypeError("Settings schemaVersion must be a positive integer.");
+  }
   if (version > SETTINGS_SCHEMA_VERSION) {
     throw new Error(`Settings schema ${version} is newer than supported schema ${SETTINGS_SCHEMA_VERSION}.`);
   }
