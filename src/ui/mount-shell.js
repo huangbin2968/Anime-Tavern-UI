@@ -943,28 +943,47 @@ export function mountShell({
   root.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !lightbox.hidden) closeLightbox();
   });
-  themeSelect.addEventListener("change", () => {
+  themeSelect.addEventListener("change", async () => {
+    const previousTheme = settings.activeTheme || "black-gold";
     const theme = applyTheme(themeSelect.value, root, themeOverrides);
     updateThemePicker(theme.id);
-    onThemeChange?.(theme.id);
+    const saved = await onThemeChange?.(theme.id);
+    if (saved === false) {
+      applyTheme(previousTheme, root, themeOverrides);
+      updateThemePicker(previousTheme);
+    }
   });
-  sceneSelect.addEventListener("change", () => {
+  sceneSelect.addEventListener("change", async () => {
+    const previousScene = settings.ui?.scene || "auto";
     novelStage.dataset.scene = sceneSelect.value;
     novelStage.dataset.sceneTransition = "true";
     novelStage.addEventListener("animationend", (event) => {
       if (event.target === novelStage) novelStage.dataset.sceneTransition = "false";
     }, { once: true });
     applySceneBackground(sceneSelect.value);
-    onSceneChange?.(sceneSelect.value);
+    const saved = await onSceneChange?.(sceneSelect.value);
+    if (saved === false) {
+      sceneSelect.value = previousScene;
+      novelStage.dataset.scene = previousScene;
+      applySceneBackground(previousScene);
+    }
   });
-  modeToggle.addEventListener("click", () => {
+  modeToggle.addEventListener("click", async () => {
+    const previousMode = chatMode;
     chatMode = chatMode === "bubble" ? "novel" : "bubble";
     const isNovel = chatMode === "novel";
     messages.hidden = isNovel;
     novelStage.hidden = !isNovel;
     modeToggle.textContent = isNovel ? "切换气泡模式" : "切换视觉小说模式";
     modeToggle.setAttribute("aria-pressed", String(isNovel));
-    onChatModeChange?.(chatMode);
+    const saved = await onChatModeChange?.(chatMode);
+    if (saved === false) {
+      chatMode = previousMode;
+      messages.hidden = chatMode === "novel";
+      novelStage.hidden = chatMode !== "novel";
+      modeToggle.textContent = chatMode === "novel" ? "切换气泡模式" : "切换视觉小说模式";
+      modeToggle.setAttribute("aria-pressed", String(chatMode === "novel"));
+    }
   });
   search.addEventListener("input", renderCharacters);
   characterAccess.addEventListener("change", () => {
