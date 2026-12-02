@@ -1,6 +1,7 @@
 const DATABASE_NAME = "anime-tavern-ui-assets";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const OBJECT_STORE = "assets";
+const TRASH_STORE = "asset-trash";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const IMAGE_MIME_TYPES = Object.freeze([
   "image/png", "image/jpeg", "image/webp", "image/gif",
@@ -58,6 +59,9 @@ export async function openAssetDatabase(indexedDBImpl = globalThis.indexedDB) {
     if (!db.objectStoreNames.contains(OBJECT_STORE)) {
       db.createObjectStore(OBJECT_STORE, { keyPath: "id" });
     }
+    if (!db.objectStoreNames.contains(TRASH_STORE)) {
+      db.createObjectStore(TRASH_STORE, { keyPath: "id" });
+    }
   };
   const db = await requestResult(request);
   return {
@@ -76,6 +80,55 @@ export async function openAssetDatabase(indexedDBImpl = globalThis.indexedDB) {
       const tx = db.transaction(OBJECT_STORE, "readwrite");
       tx.objectStore(OBJECT_STORE).delete(id);
       await transactionDone(tx);
+    },
+    async moveToTrash(id, trashedAt = Date.now()) {
+      const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
+      const assets = tx.objectStore(OBJECT_STORE);
+      const trash = tx.objectStore(TRASH_STORE);
+      const record = await requestResult(assets.get(id));
+      if (!record) {
+        tx.abort();
+        throw new Error("Asset no longer exists; it was not moved to the recycle bin.");
+      }
+      if (await requestResult(trash.get(id))) {
+        tx.abort();
+        throw new Error("Asset already exists in the recycle bin.");
+      }
+      trash.put({ ...record, trashedAt });
+      assets.delete(id);
+      await transactionDone(tx);
+      return true;
+    },
+    async listTrash() {
+      const tx = db.transaction(TRASH_STORE, "readonly");
+      const result = await requestResult(tx.objectStore(TRASH_STORE).getAll());
+      await transactionDone(tx);
+      return result;
+    },
+    async restoreFromTrash(id) {
+      const tx = db.transaction([OBJECT_STORE, TRASH_STORE], "readwrite");
+      const assets = tx.objectStore(OBJECT_STORE);
+      const trash = tx.objectStore(TRASH_STORE);
+      const record = await requestResult(trash.get(id));
+      if (!record) {
+        tx.abort();
+        return false;
+      }
+      if (await requestResult(assets.get(id))) {
+        tx.abort();
+        throw new Error("An asset with this identifier already exists; restore was stopped.");
+      }
+      const { trashedAt, ...restored } = record;
+      assets.put(restored);
+      trash.delete(id);
+      await transactionDone(tx);
+      return true;
+    },
+    async purgeFromTrash(id) {
+      const tx = db.transaction(TRASH_STORE, "readwrite");
+      tx.objectStore(TRASH_STORE).delete(id);
+      await transactionDone(tx);
+      return true;
     },
     async list() {
       const tx = db.transaction(OBJECT_STORE, "readonly");
@@ -121,6 +174,21 @@ export function createAssetStore({ database, indexedDBImpl, idFactory } = {}) {
       if (typeof id !== "string" || !id) return false;
       await (await getDatabase()).delete(id);
       return true;
+    },
+    async moveToTrash(id, trashedAt = Date.now()) {
+      if (typeof id !== "string" || !id) throw new TypeError("A valid asset identifier is required.");
+      return (await getDatabase()).moveToTrash(id, trashedAt);
+    },
+    async listTrash() {
+      return (await getDatabase()).listTrash();
+    },
+    async restoreFromTrash(id) {
+      if (typeof id !== "string" || !id) return false;
+      return (await getDatabase()).restoreFromTrash(id);
+    },
+    async purgeFromTrash(id) {
+      if (typeof id !== "string" || !id) return false;
+      return (await getDatabase()).purgeFromTrash(id);
     },
     async list() {
       return (await getDatabase()).list();
