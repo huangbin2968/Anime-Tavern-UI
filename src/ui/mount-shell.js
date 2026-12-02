@@ -24,7 +24,7 @@ function applyTheme(themeId, target) {
 }
 
 export function mountShell({
-  host, settings, onThemeChange, onChatModeChange, onSceneChange, onPortraitSettingsChange, onPermissionsChange, initialSnapshot,
+  host, settings, onThemeChange, onChatModeChange, onSceneChange, onSceneBackgroundChange, onPortraitSettingsChange, onPermissionsChange, initialSnapshot,
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
@@ -120,6 +120,12 @@ export function mountShell({
   const novelStage = el("section", "atui-novel-stage");
   const portraitSettings = settings.ui?.characterPortraits ?? {};
   const positionSettings = settings.ui?.characterPositions ?? {};
+  const sceneBackgrounds = settings.ui?.sceneBackgrounds ?? {};
+  const applySceneBackground = (scene) => {
+    const source = sceneBackgrounds[scene];
+    if (source && source.startsWith("data:image/")) novelStage.style.setProperty("--atui-scene-image", 'url("' + source + '")');
+    else novelStage.style.removeProperty("--atui-scene-image");
+  };
   novelStage.hidden = true;
   const sceneControls = el("div", "atui-novel-scene-controls");
   const sceneLabel = el("label", "atui-novel-scene-select-label", "场景");
@@ -133,7 +139,39 @@ export function mountShell({
   sceneSelect.value = ["auto", "night", "forest", "library", "sky"].includes(settings.ui?.scene) ? settings.ui.scene : "auto";
   novelStage.dataset.scene = sceneSelect.value;
   sceneLabel.append(sceneSelect);
-  sceneControls.append(sceneLabel);
+  const backgroundInput = el("input", "atui-scene-background-input");
+  backgroundInput.type = "file";
+  backgroundInput.accept = "image/png,image/jpeg,image/webp";
+  backgroundInput.setAttribute("aria-label", "上传当前场景背景");
+  const backgroundLabel = el("label", "atui-scene-background-upload", "上传背景");
+  backgroundLabel.append(backgroundInput);
+  const resetBackground = el("button", "atui-scene-background-reset", "恢复默认");
+  resetBackground.type = "button";
+  resetBackground.addEventListener("click", () => {
+    delete sceneBackgrounds[sceneSelect.value];
+    applySceneBackground(sceneSelect.value);
+    onSceneBackgroundChange?.(sceneBackgrounds);
+  });
+  backgroundInput.addEventListener("change", async () => {
+    const file = backgroundInput.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      backgroundInput.value = "";
+      return;
+    }
+    const source = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+    sceneBackgrounds[sceneSelect.value] = source;
+    applySceneBackground(sceneSelect.value);
+    onSceneBackgroundChange?.(sceneBackgrounds);
+    backgroundInput.value = "";
+  });
+  sceneControls.append(sceneLabel, backgroundLabel, resetBackground);
+  applySceneBackground(sceneSelect.value);
   novelStage.append(
     el("div", "atui-novel-scene-label", "VISUAL NOVEL MODE"),
     el("div", "atui-novel-cast"),
@@ -578,6 +616,7 @@ export function mountShell({
   });
   sceneSelect.addEventListener("change", () => {
     novelStage.dataset.scene = sceneSelect.value;
+    applySceneBackground(sceneSelect.value);
     onSceneChange?.(sceneSelect.value);
   });
   modeToggle.addEventListener("click", () => {
