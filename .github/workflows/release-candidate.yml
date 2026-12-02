@@ -1,0 +1,74 @@
+name: Release Candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_label:
+        description: Optional human-readable candidate label
+        required: false
+        type: string
+        default: "manual"
+
+permissions:
+  contents: read
+
+jobs:
+  build-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install-free validation
+        run: |
+          npm test
+          npm run pack:check
+
+      - name: Build candidate archive and provenance
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npm pack --pack-destination dist
+          ARCHIVE="$(find dist -maxdepth 1 -type f -name '*.tgz' -print -quit)"
+          test -n "$ARCHIVE"
+          sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
+          const metadata = {
+            product: pkg.name,
+            packageVersion: pkg.version,
+            manifestVersion: manifest.version,
+            candidateLabel: process.env.CANDIDATE_LABEL || 'manual',
+            commit: process.env.GITHUB_SHA,
+            runId: process.env.GITHUB_RUN_ID,
+            runNumber: process.env.GITHUB_RUN_NUMBER,
+            builtAt: new Date().toISOString(),
+            validation: ['npm test', 'npm run pack:check', 'npm pack'],
+            note: 'Candidate artifact only; not a stable release and not yet verified in TauriTavern.'
+          };
+          if (pkg.version !== manifest.version) {
+            throw new Error('package.json and manifest.json versions do not match');
+          }
+          writeFileSync('dist/BUILD-INFO.json', JSON.stringify(metadata, null, 2) + '\n');
+          NODE
+          echo "archive=$ARCHIVE" >> "$GITHUB_OUTPUT"
+        env:
+          CANDIDATE_LABEL: ${{ inputs.candidate_label }}
+
+      - name: Upload release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: anime-tavern-ui-rc-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
