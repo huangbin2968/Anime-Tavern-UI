@@ -50,3 +50,27 @@ test("merges legacy partial settings while keeping data permissions disabled", a
   assert.equal(settings.permissions.characterData, false);
   assert.equal(settings.permissions.chatContent, false);
 });
+
+
+test("defaults chat presentation to bubble and persists visual novel choice", async () => {
+  let saved;
+  const context = {
+    extensionSettings: {},
+    saveSettingsDebounced() {},
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const defaults = await store.load();
+  assert.equal(defaults.ui.chatMode, "bubble");
+  await store.save({ ...defaults, ui: { ...defaults.ui, chatMode: "novel" } });
+  const reloaded = await store.load();
+  assert.equal(reloaded.ui.chatMode, "novel");
+});
+
+test("normalizes unsupported chat presentation values to bubble mode", async () => {
+  const context = {
+    extensionSettings: { "anime-tavern-ui": { ui: { chatMode: "unexpected" } } },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  const settings = await store.load();
+  assert.equal(settings.ui.chatMode, "bubble");
+});
