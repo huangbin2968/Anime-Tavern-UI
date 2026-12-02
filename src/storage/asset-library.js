@@ -1,5 +1,5 @@
 import { auditAssetIntegrity } from "./asset-integrity.js";
-import { IMAGE_MIME_TYPES } from "./asset-store.js";
+import { IMAGE_MIME_TYPES, validateImageContent } from "./asset-store.js";
 
 const SUPPORTED_TYPES = new Set(IMAGE_MIME_TYPES);
 
@@ -110,6 +110,12 @@ export async function inspectAssetLibrary({
         issues.push({ area: "active", id: record.id, code: "BLOB_METADATA_MISMATCH", message: "Blob 缺失，或其大小/MIME 与记录元数据不一致。" });
         continue;
       }
+      try {
+        await validateImageContent(record.blob);
+      } catch (error) {
+        issues.push({ area: "active", id: record.id, code: "BLOB_CONTENT_INVALID", message: error?.message || "素材内容无法通过格式签名检查。" });
+        continue;
+      }
       validActive += 1;
       try {
         const hash = await digestBlob(record.blob, cryptoImpl);
@@ -136,6 +142,12 @@ export async function inspectAssetLibrary({
       if (!validRecordShape(record) || !validBlob(record) || !SUPPORTED_TYPES.has(record.type)
         || !Number.isFinite(record.trashedAt)) {
         trashIssues.push({ id: record?.id ?? null, code: "INVALID_TRASH_RECORD", message: "回收站记录或素材内容无效。" });
+        continue;
+      }
+      try {
+        await validateImageContent(record.blob);
+      } catch (error) {
+        trashIssues.push({ id: record.id, code: "INVALID_TRASH_CONTENT", message: error?.message || "回收站素材内容无法通过格式签名检查。" });
         continue;
       }
       trashBytes += record.size;
