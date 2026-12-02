@@ -20,7 +20,8 @@ A modular anime-inspired UI system for TauriTavern / SillyTavern-compatible envi
 - Character portraits, expressions, scene backgrounds, and local IndexedDB asset storage.
 - Portable settings backup and restore, including referenced image assets.
 - Host adapter and optional delegation to native chat controls and message actions.
-- Automated unit tests run in GitHub Actions.
+- Automated unit tests and extension package-integrity checks run in GitHub Actions.
+- A minimal runtime package allowlist is defined; the dry-run tarball contains the manifest, entry point, stylesheet, README, and all runtime modules without development tests.
 
 The UI remains an optional presentation layer. Native chat data, character cards, world information,
 prompts, presets, and model settings remain owned by the host.
