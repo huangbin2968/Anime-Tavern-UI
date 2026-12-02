@@ -91,26 +91,37 @@ async function activateOnce() {
         return settings;
       },
       onPermissionsChange: async (nextPermissions) => {
-        const permissions = { ...settings.permissions, ...nextPermissions };
+        const previous = settings.permissions;
+        const permissions = { ...previous, ...nextPermissions };
+        settings = { ...settings, permissions };
         try {
-          settings = { ...settings, permissions };
           await persistSettings();
-          settings.permissions = permissions;
           mounted?.update(getSnapshot());
         } catch (error) {
+          settings = { ...settings, permissions: previous };
           console.error("[Anime Tavern UI] could not save data permissions.", error);
           mounted?.update(getSnapshot());
         }
       },
       onPortraitSettingsChange: async ({ characterPortraits, characterPositions, characterActions }) => {
-        settings.ui = { ...settings.ui, characterPortraits, characterPositions, characterActions };
+        const previous = settings.ui;
+        settings.ui = { ...previous, characterPortraits, characterPositions, characterActions };
         try { await persistSettings(); }
-        catch (error) { console.error("[Anime Tavern UI] could not save portrait settings.", error); return false; }
+        catch (error) {
+          settings.ui = previous;
+          console.error("[Anime Tavern UI] could not save portrait settings.", error);
+          return false;
+        }
       },
       onSceneBackgroundChange: async (sceneBackgrounds) => {
-        settings.ui = { ...settings.ui, sceneBackgrounds };
+        const previous = settings.ui;
+        settings.ui = { ...previous, sceneBackgrounds };
         try { await persistSettings(); }
-        catch (error) { console.error("[Anime Tavern UI] could not save scene backgrounds.", error); return false; }
+        catch (error) {
+          settings.ui = previous;
+          console.error("[Anime Tavern UI] could not save scene backgrounds.", error);
+          return false;
+        }
       },
       onSceneChange: async (scene) => {
         const previous = settings.ui?.scene;
