@@ -1,4 +1,4 @@
-import { assignNovelPositions, normalizeNovelAction, selectNovelCast } from "./novel-cast.js";
+import { assignNovelPositions, normalizeNovelAction, resolveNovelExpression, selectNovelCast } from "./novel-cast.js";
 import { renderMarkdown } from "./markdown-renderer.js";
 import { getTheme, listThemes } from "../themes/registry.js";
 import { normalizeThemeOverrides, THEME_COLOR_TOKENS } from "../themes/theme-overrides.js";
@@ -729,7 +729,9 @@ export function mountShell({
     const novelCharacter = novelStage.querySelector(".atui-novel-character");
     const portraitProfile = portraitSettings[currentSpeaker.name] || {};
     const activeExpression = portraitProfile.activeExpression || "normal";
-    const portraitUrl = portraitProfile.expressions?.[activeExpression] || portraitProfile.src || currentSpeaker.avatar;
+    const isLatestSpeaker = currentSpeaker.name.trim().toLocaleLowerCase() === lastSpeaker.name.trim().toLocaleLowerCase();
+    const displayExpression = resolveNovelExpression(portraitProfile, isLatestSpeaker);
+    const portraitUrl = portraitProfile.expressions?.[displayExpression] || portraitProfile.src || currentSpeaker.avatar;
     const currentPosition = positionSettings[currentSpeaker.name] || "center";
     const savedAction = actionSettings[currentSpeaker.name];
     const autoSpeaking = savedAction === undefined && novelStage.dataset.autoSpeakingKey === latestMessageKey && lastSpeaker.name === currentSpeaker.name;
@@ -749,7 +751,8 @@ export function mountShell({
       support.dataset.speaking = String(member.name === lastSpeaker.name);
       support.setAttribute("aria-label", member.name);
       const profile = portraitSettings[member.name] || {};
-      const expression = profile.activeExpression || "normal";
+      const isSpeaking = member.name.trim().toLocaleLowerCase() === lastSpeaker.name.trim().toLocaleLowerCase();
+      const expression = resolveNovelExpression(profile, isSpeaking);
       const source = profile.expressions?.[expression] || profile.src || member.avatar || "";
       if (source && (source.startsWith("data:image/") || source.startsWith("blob:") || source.startsWith("/") || source.startsWith("http://") || source.startsWith("https://"))) {
         const portrait = el("img", "atui-novel-supporting-image");
@@ -789,7 +792,7 @@ export function mountShell({
     portraitLabel.append(portraitInput);
     const expressionSelect = el("select", "atui-novel-expression-select");
     expressionSelect.setAttribute("aria-label", "角色表情");
-    const expressionOptions = [["normal", "普通"], ["happy", "开心"], ["sad", "悲伤"], ["angry", "愤怒"], ["shy", "害羞"], ["surprised", "惊讶"]];
+    const expressionOptions = [["normal", "普通"], ["happy", "开心"], ["sad", "悲伤"], ["angry", "愤怒"], ["shy", "害羞"], ["surprised", "惊讶"], ["speaking", "说话专用"]];
     for (const [value, label] of expressionOptions) {
       const option = el("option", "", label);
       option.value = value;
@@ -800,7 +803,7 @@ export function mountShell({
       const profile = portraitSettings[currentSpeaker.name] || {};
       profile.activeExpression = expressionSelect.value;
       portraitSettings[currentSpeaker.name] = profile;
-      const selectedImage = profile.expressions?.[profile.activeExpression] || profile.src || currentSpeaker.avatar || "";
+      const selectedImage = profile.expressions?.[resolveNovelExpression(profile, isLatestSpeaker)] || profile.src || currentSpeaker.avatar || "";
       novelCharacter.replaceChildren();
       if (selectedImage) {
         const expressionImage = el("img", "atui-novel-character-image");
