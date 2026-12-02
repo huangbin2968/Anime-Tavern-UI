@@ -437,10 +437,13 @@ export function mountShell({
         castButton.classList.add("is-active");
         castButton.setAttribute("aria-pressed", "true");
         novelName.textContent = member.name;
+        const selectedPortrait = portraitSettings[member.name]?.src || member.avatar || "";
+        const selectedPosition = positionSettings[member.name] || "center";
+        novelCharacter.dataset.position = selectedPosition;
         novelCharacter.replaceChildren();
-        if (member.avatar && (member.avatar.startsWith("/") || member.avatar.startsWith("http://") || member.avatar.startsWith("https://"))) {
+        if (selectedPortrait && (selectedPortrait.startsWith("data:image/") || selectedPortrait.startsWith("/") || selectedPortrait.startsWith("http://") || selectedPortrait.startsWith("https://"))) {
           const portrait = el("img", "atui-novel-character-image");
-          portrait.src = member.avatar;
+          portrait.src = selectedPortrait;
           portrait.alt = member.name;
           portrait.loading = "lazy";
           portrait.addEventListener("error", () => {
@@ -451,6 +454,9 @@ export function mountShell({
         } else {
           novelCharacter.textContent = [...member.name].slice(0, 1).join("");
         }
+        positionSelect.value = selectedPosition;
+        const speakerMessage = [...list].reverse().find((message) => message.isAssistant && message.name?.trim().toLocaleLowerCase() === member.name.trim().toLocaleLowerCase() && message.text);
+        novelText.replaceChildren(renderMarkdown(speakerMessage?.text || "这名角色暂时没有可展示的消息。"));
       });
       castBar.append(castButton);
     }
