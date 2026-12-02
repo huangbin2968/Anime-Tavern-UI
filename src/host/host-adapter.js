@@ -107,9 +107,14 @@ export function readHostSnapshot(host, {
     : null;
 
   const sourceMessages = allowChat && Array.isArray(context.chat) ? context.chat : [];
-  const messages = sourceMessages.slice(-Math.max(1, messageLimit)).map((message, index) => ({
+  const characterByName = new Map(characters.map((character) => [character.name, character]));
+  const messages = sourceMessages.slice(-Math.max(1, messageLimit)).map((message, index) => {
+    const name = toText(message?.name);
+    const senderCharacter = !message?.is_user ? characterByName.get(name) : null;
+    return {
     id: sourceMessages.length - Math.min(sourceMessages.length, messageLimit) + index,
-    name: toText(message?.name),
+    name,
+    avatar: senderCharacter?.avatar ?? "",
     text: toText(message?.mes),
     isUser: Boolean(message?.is_user),
     isSystem: Boolean(message?.is_system),
@@ -119,7 +124,8 @@ export function readHostSnapshot(host, {
     isEdited: Boolean(message?.extra?.edit_date || message?.extra?.edited),
     swipeIndex: Number.isInteger(message?.swipe_id) ? message.swipe_id : null,
     swipeCount: Array.isArray(message?.swipes) ? message.swipes.length : 0,
-  }));
+  };
+  });
 
   return {
     characters,
