@@ -601,7 +601,28 @@ export function mountShell({
         novelStage.dataset.focusedSpeaker = member.name;
         novelName.textContent = member.name;
         const ensemble = novelStage.querySelector(".atui-novel-ensemble");
+        const previousPortrait = novelCharacter.querySelector(".atui-novel-character-image");
+        const previousPosition = novelCharacter.dataset.position || "center";
+        const previousName = novelCharacter.dataset.characterName || "";
+        const shouldAnimateDeparture = !novelCharacter.hidden && previousName && previousName !== member.name;
         ensemble.replaceChildren();
+        if (shouldAnimateDeparture) {
+          const departing = el("div", "atui-novel-departing-character");
+          departing.dataset.position = previousPosition;
+          departing.setAttribute("aria-hidden", "true");
+          if (previousPortrait?.src) {
+            const departingImage = el("img", "atui-novel-departing-image");
+            departingImage.src = previousPortrait.src;
+            departingImage.alt = "";
+            departing.append(departingImage);
+          } else {
+            departing.textContent = [...previousName].slice(0, 1).join("");
+          }
+          departing.addEventListener("animationend", (event) => {
+            if (event.target === departing) departing.remove();
+          }, { once: true });
+          ensemble.append(departing);
+        }
         const supportingMembers = cast.filter((other) => other.name !== member.name).slice(0, 2);
         const supportingPositions = assignNovelPositions(
           supportingMembers,
