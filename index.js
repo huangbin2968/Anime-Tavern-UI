@@ -1,5 +1,7 @@
 import { detectHost, openNativeCharacter, readHostSnapshot, subscribeHostEvents } from "./src/host/host-adapter.js";
 import { createSettingsStore } from "./src/storage/settings-store.js";
+import { createAssetStore } from "./src/storage/asset-store.js";
+import { dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages } from "./src/storage/asset-settings.js";
 import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
 import { invokeNativeMessageAction } from "./src/host/native-message-actions.js";
@@ -11,7 +13,20 @@ export async function onActivate() {
   try {
     const host = await detectHost(window);
     const store = createSettingsStore(host);
-    const settings = await store.load();
+    let settings = await store.load();
+    const assetStore = createAssetStore();
+    const migrated = await migrateInlineImages(settings, assetStore);
+    if (migrated.created.length) {
+      await store.save(migrated.settings);
+      settings = migrated.settings;
+    }
+    const hydrated = await hydrateAssetUrls(settings, assetStore);
+    settings = hydrated.settings;
+    const dataUrlCache = new Map();
+    const persistSettings = async () => {
+      const migratedRuntime = await migrateInlineImages(settings, assetStore, dataUrlCache);
+      await store.save(migratedRuntime.settings);
+    };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
 
     mounted = mountShell({
@@ -27,7 +42,8 @@ export async function onActivate() {
       onPermissionsChange: async (nextPermissions) => {
         const permissions = { ...settings.permissions, ...nextPermissions };
         try {
-          await store.save({ ...settings, permissions });
+          settings = { ...settings, permissions };
+          await persistSettings();
           settings.permissions = permissions;
           mounted?.update(getSnapshot());
         } catch (error) {
@@ -37,23 +53,25 @@ export async function onActivate() {
       },
       onPortraitSettingsChange: async ({ characterPortraits, characterPositions, characterActions }) => {
         settings.ui = { ...settings.ui, characterPortraits, characterPositions, characterActions };
-        await store.save(settings);
+        try { await persistSettings(); }
+        catch (error) { console.error("[Anime Tavern UI] could not save portrait settings.", error); }
       },
       onSceneBackgroundChange: async (sceneBackgrounds) => {
         settings.ui = { ...settings.ui, sceneBackgrounds };
-        await store.save(settings);
+        try { await persistSettings(); }
+        catch (error) { console.error("[Anime Tavern UI] could not save scene backgrounds.", error); }
       },
       onSceneChange: async (scene) => {
         settings.ui = { ...settings.ui, scene };
-        await store.save(settings);
+        await persistSettings();
       },
       onChatModeChange: async (chatMode) => {
         settings.ui = { ...settings.ui, chatMode };
-        await store.save(settings);
+        await persistSettings();
       },
       onThemeChange: async (activeTheme) => {
         settings.activeTheme = activeTheme;
-        await store.save(settings);
+        await persistSettings();
       },
     });
 
