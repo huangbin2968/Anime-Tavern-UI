@@ -35,6 +35,8 @@ prompts, presets, and model settings remain owned by the host.
 - If snapshot persistence fails, the new settings are not committed. Imported backup assets are also rolled back when the settings write fails.
 - If stored settings are invalid but a valid recovery snapshot exists, startup uses the snapshot in memory and displays an explicit recovery notice; it does not overwrite the original settings until the user confirms recovery.
 - If both the settings and recovery snapshot are invalid or unavailable, initialization stops without replacing either record with defaults.
+- A newer unsupported settings schema is a hard compatibility stop: an older snapshot is never used as fallback. Host storage read errors are also surfaced instead of being treated as empty settings.
+- While recovery is pending, settings writes and orphan-asset cleanup are suspended. This preserves both the damaged configuration and assets that may still be referenced by it until the user confirms recovery.
 - Recovery preflights referenced local assets before committing the restored settings, so missing/corrupt assets prevent the recovery write.
 
 - Recovery snapshots are a safety copy, not an automatic downgrade mechanism. A configuration declaring a newer unsupported schema is rejected rather than overwritten with an older snapshot.
