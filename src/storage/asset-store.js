@@ -15,6 +15,26 @@ export function validateImageAsset(file, { allowedTypes = IMAGE_MIME_TYPES, maxB
   return true;
 }
 
+
+export async function validateImageContent(file) {
+  if (typeof file.arrayBuffer !== "function") throw new TypeError("Image content cannot be inspected.");
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const starts = (...signature) => signature.every((value, index) => bytes[index] === value);
+  let valid = false;
+  if (file.type === "image/png") valid = starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  if (file.type === "image/jpeg") valid = starts(0xff, 0xd8, 0xff);
+  if (file.type === "image/gif") {
+    const header = String.fromCharCode(...bytes.slice(0, 6));
+    valid = header === "GIF87a" || header === "GIF89a";
+  }
+  if (file.type === "image/webp") {
+    valid = String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
+      && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+  if (!valid) throw new TypeError("Image content does not match its declared format.");
+  return true;
+}
+
 function requestResult(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -79,6 +99,7 @@ export function createAssetStore({ database, indexedDBImpl, idFactory } = {}) {
   return {
     async put(file, metadata = {}) {
       validateImageAsset(file);
+      await validateImageContent(file);
       const id = makeId();
       const record = {
         id,
