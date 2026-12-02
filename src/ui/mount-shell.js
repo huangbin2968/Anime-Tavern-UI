@@ -9,6 +9,7 @@ import { findLatestSpeakerMessage } from "./novel-dialogue.js";
 import { isSceneTransitionEnd } from "./scene-transition.js";
 import { removeCharacterPortraitOverride } from "./novel-portrait.js";
 import { createDiagnosticsReport } from "./diagnostics.js";
+import { createDisposalScope } from "../core/disposal-scope.js";
 
 function el(tag, className = "", text) {
   const node = document.createElement(tag);
@@ -39,6 +40,7 @@ export function mountShell({
   onSelectCharacter, onSendMessage, onStopGeneration, onMessageAction, onMessageActionAvailability, nativeChatAvailable = false, subscribe,
 }) {
   document.querySelector("[data-atui-root]")?.remove();
+  const disposal = createDisposalScope();
 
   const root = el("div", "atui-root");
   root.dataset.atuiRoot = "true";
@@ -154,6 +156,11 @@ export function mountShell({
   };
   novelStage.hidden = true;
   let sceneTransitionHandler = null;
+  disposal.add(() => {
+    if (sceneTransitionHandler) novelStage.removeEventListener("animationend", sceneTransitionHandler);
+    sceneTransitionHandler = null;
+    novelStage.dataset.sceneTransition = "false";
+  });
   const sceneControls = el("div", "atui-novel-scene-controls");
   const sceneLabel = el("label", "atui-novel-scene-select-label", "场景");
   const sceneSelect = el("select", "atui-novel-scene-select");
@@ -288,7 +295,7 @@ export function mountShell({
     composerInput.style.height = "auto";
     generationStatus.textContent = "已发送，等待酒馆响应…";
     if (submitFallbackTimer) clearTimeout(submitFallbackTimer);
-    submitFallbackTimer = setTimeout(() => {
+    submitFallbackTimer = disposal.timeout(() => {
       submitFallbackTimer = null;
       if (!snapshot?.isGenerating) {
         submitting = false;
@@ -355,7 +362,8 @@ export function mountShell({
       link.href = url;
       link.download = `anime-tavern-ui-backup-${new Date().toISOString().slice(0, 10)}.json`;
       link.click();
-      globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      disposal.add(() => URL.revokeObjectURL(url));
+      disposal.timeout(() => URL.revokeObjectURL(url), 1000);
       backupStatus.textContent = "配置备份已生成。";
     } catch (error) {
       backupStatus.textContent = error?.message || "导出失败，请稍后重试。";
@@ -1356,7 +1364,12 @@ export function mountShell({
       onThemeChange?.(theme.id);
     },
     dispose() {
+      if (disposal.disposed) return;
       if (typeof unsubscribe === "function") unsubscribe();
+      if (submitFallbackTimer) clearTimeout(submitFallbackTimer);
+      submitFallbackTimer = null;
+      closeLightbox();
+      disposal.dispose();
       root.remove();
     },
   };
