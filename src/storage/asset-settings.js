@@ -19,6 +19,7 @@ function dataUrlToBlob(dataUrl) {
 export async function migrateInlineImages(settings, assetStore, dataUrlCache = new Map()) {
   const next = structuredClone(settings);
   const created = [];
+  const createdCacheKeys = [];
 
   async function visit(value, path = []) {
     if (typeof value === "string" && value.startsWith(IMAGE_DATA_PREFIX)) {
@@ -29,6 +30,7 @@ export async function migrateInlineImages(settings, assetStore, dataUrlCache = n
       created.push(reference.id);
       const durableReference = ASSET_PREFIX + reference.id;
       dataUrlCache.set(value, durableReference);
+      createdCacheKeys.push(value);
       return durableReference;
     }
     if (Array.isArray(value)) {
@@ -52,6 +54,7 @@ export async function migrateInlineImages(settings, assetStore, dataUrlCache = n
     return { settings: await visit(next), created };
   } catch (error) {
     await Promise.allSettled(created.map((id) => assetStore.delete(id)));
+    for (const key of createdCacheKeys) dataUrlCache.delete(key);
     throw error;
   }
 }
