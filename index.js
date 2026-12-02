@@ -3,7 +3,7 @@ import { createSettingsStore } from "./src/storage/settings-store.js";
 import { createAssetStore } from "./src/storage/asset-store.js";
 import { auditAssetIntegrity } from "./src/storage/asset-integrity.js";
 import { createAssetDeletionPreview, movePreviewedAssetsToTrash, restoreTrashedAsset } from "./src/storage/asset-recovery.js";
-import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages, removeUnreferencedAssets } from "./src/storage/asset-settings.js";
+import { collectAssetReferences, dehydrateAssetUrls, hydrateAssetUrls, migrateInlineImages } from "./src/storage/asset-settings.js";
 import { createSettingsBackup, restoreSettingsBackup } from "./src/storage/settings-backup.js";
 import { mountShell } from "./src/ui/mount-shell.js";
 import { findNativeChatControls, sendThroughNativeControls, stopThroughNativeControls } from "./src/host/native-chat-controls.js";
@@ -40,10 +40,6 @@ async function activateOnce(generation) {
         throw error;
       }
     }
-    if (!recoveryState.needed) {
-      try { await removeUnreferencedAssets(settings, assetStore); }
-      catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
-    }
     let hydrated = await hydrateAssetUrls(settings, assetStore);
     settings = hydrated.settings;
     localRevokeAssetUrls = hydrated.revoke;
@@ -61,8 +57,6 @@ async function activateOnce(generation) {
         }
         throw error;
       }
-      try { await removeUnreferencedAssets(migratedRuntime.settings, assetStore, dataUrlCache); }
-      catch (error) { console.warn("[Anime Tavern UI] asset cleanup was skipped.", error); }
     };
     const getSnapshot = () => readHostSnapshot(host, { permissions: settings.permissions });
     const getAssetProtectionSettings = async () => ({
@@ -151,8 +145,6 @@ async function activateOnce(generation) {
         hydrated = nextHydrated;
         revokeAssetUrls = nextHydrated.revoke;
         previousRevoke?.();
-        try { await removeUnreferencedAssets(dehydrateAssetUrls(settings, hydrated.urlToReference), assetStore); }
-        catch (error) { console.warn("[Anime Tavern UI] post-restore asset cleanup was skipped.", error); }
         mounted?.updateSettings(settings);
         return settings;
       },
