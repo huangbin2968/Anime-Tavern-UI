@@ -63,7 +63,7 @@
 .atui-character-meta strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .atui-character-meta small { color:var(--atui-muted); font-size:10px; }
 .atui-sidebar-footer { margin-top:auto; padding-top:14px; color:var(--atui-muted); font-size:9px; line-height:1.5; }
-.atui-chat { display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--atui-background); }
+.atui-chat { position:relative; display:flex; flex-direction:column; min-width:0; min-height:0; background:var(--atui-background); }
 .atui-chat-header {
   display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:68px; padding:12px 22px;
   border-bottom:1px solid var(--atui-border);
@@ -682,4 +682,18 @@
 .atui-theme-profile-status {
   color: var(--atui-muted);
   line-height: 1.5;
+}
+
+
+/* Keep the reader in place when new messages arrive; offer a one-tap return. */
+.atui-back-to-latest {
+  position:absolute; z-index:5; right:22px; bottom:76px;
+  min-height:36px; padding:7px 13px; border:1px solid var(--atui-border);
+  border-radius:999px; color:var(--atui-text); background:var(--atui-surface-raised);
+  box-shadow:0 5px 18px rgba(0,0,0,.22); font:inherit; font-size:11px; cursor:pointer;
+}
+.atui-back-to-latest:hover { border-color:var(--atui-accent); color:var(--atui-accent-strong); }
+.atui-back-to-latest[hidden] { display:none; }
+@media (max-width:620px) {
+  .atui-back-to-latest { right:12px; bottom:72px; min-height:34px; }
 }
