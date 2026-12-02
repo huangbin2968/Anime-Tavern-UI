@@ -16,3 +16,19 @@ test("normalizes missing and malformed theme overrides to empty maps", () => {
   assert.deepEqual(normalizeThemeOverrides(null), { colors: {}, radius: {} });
   assert.deepEqual(normalizeThemeOverrides({ colors: ["#ffffff"] }), { colors: {}, radius: {} });
 });
+
+
+test("accepts pixel radius strings including decimal values", () => {
+  assert.deepEqual(normalizeThemeOverrides({
+    radius: { small: "8px", medium: "12.5px", large: "33px" },
+  }), {
+    colors: {},
+    radius: { small: "8px", medium: "13px" },
+  });
+});
+
+test("rejects malformed pixel radius strings", () => {
+  assert.deepEqual(normalizeThemeOverrides({
+    radius: { small: "-4px", medium: "12rem", large: "12px; color:red" },
+  }), { colors: {}, radius: {} });
+});
