@@ -236,3 +236,23 @@
   .atui-theme-picker { min-width:100px; }
   .atui-theme-description { max-width:112px; }
 }
+
+
+/* Native message action toolbar */
+.atui-message-actions {
+  display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; padding-top:7px;
+  border-top:1px solid var(--atui-border);
+}
+.atui-message-action {
+  min-height:28px; padding:4px 8px; border:1px solid var(--atui-border);
+  border-radius:7px; color:var(--atui-muted); background:var(--atui-surface-raised);
+  font-size:10px; cursor:pointer;
+}
+.atui-message-action:hover:not(:disabled) {
+  color:var(--atui-accent-strong); border-color:var(--atui-accent);
+}
+.atui-message-action:disabled { opacity:.42; cursor:not-allowed; }
+@media (max-width:620px) {
+  .atui-message-actions { gap:4px; }
+  .atui-message-action { min-height:32px; padding:5px 8px; }
+}
