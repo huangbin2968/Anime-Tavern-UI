@@ -98,10 +98,12 @@ async function activateOnce() {
         try {
           await persistSettings();
           mounted?.update(getSnapshot());
+          return true;
         } catch (error) {
           settings = { ...settings, permissions: previous };
           console.error("[Anime Tavern UI] could not save data permissions.", error);
           mounted?.update(getSnapshot());
+          return false;
         }
       },
       onPortraitSettingsChange: async ({ characterPortraits, characterPositions, characterActions }) => {
