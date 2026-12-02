@@ -369,3 +369,25 @@
 @media (prefers-reduced-motion:reduce) {
   .atui-novel-stage::before { animation:none; }
 }
+
+
+/* Multi-character visual novel cast rail */
+.atui-novel-cast {
+  position:absolute; z-index:2; left:16px; top:54px;
+  display:flex; flex-direction:column; gap:8px; max-height:calc(100% - 76px); overflow:auto;
+}
+.atui-novel-cast-member {
+  display:grid; place-items:center; width:42px; height:42px; overflow:hidden;
+  border:1px solid var(--atui-border); border-radius:13px;
+  color:var(--atui-text); background:var(--atui-surface-raised);
+  box-shadow:0 4px 14px rgba(0,0,0,.22); cursor:pointer;
+}
+.atui-novel-cast-member.is-active {
+  border:2px solid var(--atui-accent-strong);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--atui-accent) 22%,transparent);
+}
+.atui-novel-cast-avatar { width:100%; height:100%; object-fit:cover; }
+@media (max-width:620px) {
+  .atui-novel-cast { left:8px; top:52px; gap:6px; }
+  .atui-novel-cast-member { width:34px; height:34px; border-radius:10px; }
+}
