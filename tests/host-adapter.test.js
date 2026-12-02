@@ -178,3 +178,18 @@ test("maps group chat sender names to matching character avatars", async () => {
   assert.equal(snapshot.messages[1].avatar, "");
   assert.equal(snapshot.messages[2].avatar, "lilith.png");
 });
+
+
+test("matches group sender avatars despite surrounding whitespace or case differences", async () => {
+  const { readHostSnapshot } = await import("../src/host/host-adapter.js");
+  const context = {
+    groupId: "g2",
+    groups: [{ id: "g2", name: "测试小队" }],
+    characters: [{ name: "Ilya", avatar: "ilya.png" }],
+    chat: [{ name: " ilya ", mes: "hello", is_user: false }],
+  };
+  const snapshot = readHostSnapshot({ kind: "sillytavern", context }, {
+    permissions: { characterData: true, chatContent: true },
+  });
+  assert.equal(snapshot.messages[0].avatar, "ilya.png");
+});
