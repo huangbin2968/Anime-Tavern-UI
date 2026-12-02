@@ -570,6 +570,7 @@ export function mountShell({
         portraitInput.value = "";
         return;
       }
+      const previousProfile = portraitSettings[currentSpeaker.name];
       try {
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -577,7 +578,6 @@ export function mountShell({
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
-      const previousProfile = portraitSettings[currentSpeaker.name];
       const profile = { ...(previousProfile || {}) };
       profile.expressions = { ...(profile.expressions || {}), [expressionSelect.value]: dataUrl };
       profile.activeExpression = expressionSelect.value;
@@ -591,6 +591,8 @@ export function mountShell({
       novelCharacter.replaceChildren(image);
       portraitInput.value = "";
       } catch (error) {
+        if (previousProfile === undefined) delete portraitSettings[currentSpeaker.name];
+        else portraitSettings[currentSpeaker.name] = previousProfile;
         console.error("[Anime Tavern UI] could not save character portrait.", error);
         portraitInput.value = "";
       }
