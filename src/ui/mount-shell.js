@@ -477,7 +477,9 @@ export function mountShell({
         castButton.setAttribute("aria-pressed", "true");
         novelStage.dataset.focusedSpeaker = member.name;
         novelName.textContent = member.name;
-        const selectedPortrait = portraitSettings[member.name]?.src || member.avatar || "";
+        const selectedProfile = portraitSettings[member.name] || {};
+        const selectedExpression = selectedProfile.activeExpression || "normal";
+        const selectedPortrait = selectedProfile.expressions?.[selectedExpression] || selectedProfile.src || member.avatar || "";
         const selectedPosition = positionSettings[member.name] || "center";
         novelCharacter.dataset.position = selectedPosition;
         novelCharacter.replaceChildren();
@@ -495,6 +497,7 @@ export function mountShell({
           novelCharacter.textContent = [...member.name].slice(0, 1).join("");
         }
         positionSelect.value = selectedPosition;
+        expressionSelect.value = selectedExpression;
         const speakerMessage = [...list].reverse().find((message) => message.isAssistant && message.name?.trim().toLocaleLowerCase() === member.name.trim().toLocaleLowerCase() && message.text);
         novelText.replaceChildren(renderMarkdown(speakerMessage?.text || "这名角色暂时没有可展示的消息。"));
       });
