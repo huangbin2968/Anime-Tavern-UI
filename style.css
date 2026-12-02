@@ -563,3 +563,12 @@
   .atui-novel-character:has(.atui-novel-character-image) { height:min(29vh,210px); }
   .atui-novel-supporting-character { height:min(22vh,145px); }
 }
+
+
+/* Keep the latest speaker identifiable even when another cast member is focused. */
+.atui-novel-cast-member.is-speaking {
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--atui-accent-strong) 38%,transparent),0 4px 14px rgba(0,0,0,.22);
+}
+.atui-novel-supporting-character[data-speaking="true"] {
+  opacity:.82; filter:saturate(.96) brightness(.94);
+}
