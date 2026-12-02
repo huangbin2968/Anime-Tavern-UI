@@ -301,6 +301,9 @@ test("restores a valid recovery snapshot only after explicit confirmation", asyn
   const restored = await store.restoreLastKnownGood();
   assert.equal(restored.activeTheme, "gothic-night");
   assert.equal(context.extensionSettings["anime-tavern-ui"].activeTheme, "gothic-night");
+  assert.equal(context.extensionSettings["anime-tavern-ui-quarantine"].format, "anime-tavern-ui-settings-quarantine");
+  assert.equal(context.extensionSettings["anime-tavern-ui-quarantine"].value.schemaVersion, "broken");
+  assert.equal(context.extensionSettings["anime-tavern-ui-quarantine"].value.activeTheme, "corrupted");
   assert.equal(saves, 1);
   assert.equal(store.getRecoveryState().needed, false);
 });
@@ -413,4 +416,29 @@ test("rejects a recovery snapshot whose settings schema is newer than supported"
   assert.equal(store.getRecoveryState().needed, true);
   assert.equal(store.getRecoveryState().available, false);
   assert.equal(context.extensionSettings["anime-tavern-ui"].schemaVersion, "broken");
+});
+
+
+test("does not replace damaged settings if the quarantine save fails", async () => {
+  const damaged = { schemaVersion: "broken", activeTheme: "must-survive" };
+  const priorQuarantine = { format: "previous-quarantine" };
+  const context = {
+    extensionSettings: {
+      "anime-tavern-ui": damaged,
+      "anime-tavern-ui-recovery": {
+        format: "anime-tavern-ui-settings-snapshot",
+        version: 1,
+        savedAt: "2026-12-02T00:00:00.000Z",
+        settings: { schemaVersion: 2, activeTheme: "black-gold" },
+      },
+      "anime-tavern-ui-quarantine": priorQuarantine,
+    },
+    saveSettingsDebounced() { throw new Error("persistence rejected"); },
+  };
+  const store = createSettingsStore({ kind: "sillytavern", context });
+  await store.load();
+  await assert.rejects(store.restoreLastKnownGood(), /persistence rejected/);
+  assert.equal(context.extensionSettings["anime-tavern-ui"], damaged);
+  assert.equal(context.extensionSettings["anime-tavern-ui-quarantine"], priorQuarantine);
+  assert.equal(store.getRecoveryState().available, true);
 });
