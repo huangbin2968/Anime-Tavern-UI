@@ -68,6 +68,23 @@ export function assignNovelPositions(members = [], activePosition = "center", po
 }
 
 
+/**
+ * Resolve the portrait expression for the current speaker without mutating
+ * the user's saved expression choice. A dedicated "speaking" asset is used
+ * only while that character is the latest speaker.
+ */
+export function resolveNovelExpression(profile = {}, isSpeaking = false) {
+  const expressions = profile?.expressions && typeof profile.expressions === "object"
+    ? profile.expressions
+    : {};
+  if (isSpeaking && typeof expressions.speaking === "string" && expressions.speaking) {
+    return "speaking";
+  }
+  return typeof profile?.activeExpression === "string" && profile.activeExpression
+    ? profile.activeExpression
+    : "normal";
+}
+
 /** Only idle and speaking are durable character action states. */
 export function normalizeNovelAction(action) {
   return action === "speaking" ? "speaking" : "idle";
