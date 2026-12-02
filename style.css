@@ -599,3 +599,23 @@
 @media (prefers-reduced-motion:reduce) {
   .atui-novel-departing-character { display:none; animation:none; }
 }
+
+
+/* Portable settings backup controls */
+.atui-backup-panel {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;
+  margin-top:14px; padding-top:12px; border-top:1px solid var(--atui-border);
+}
+.atui-backup-panel .atui-section-heading,
+.atui-backup-status { grid-column:1 / -1; }
+.atui-backup-button {
+  min-height:36px; padding:7px 10px; border:1px solid var(--atui-border);
+  border-radius:var(--atui-radius-small); color:var(--atui-text);
+  background:var(--atui-surface-raised); font:inherit; font-size:11px; cursor:pointer;
+}
+.atui-backup-button:hover:not(:disabled) {
+  border-color:var(--atui-accent); color:var(--atui-accent-strong);
+}
+.atui-backup-button:disabled { opacity:.55; cursor:wait; }
+.atui-backup-input { display:none; }
+.atui-backup-status { color:var(--atui-muted); font-size:10px; line-height:1.5; }
