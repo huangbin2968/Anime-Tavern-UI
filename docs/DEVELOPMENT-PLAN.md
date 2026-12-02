@@ -22,6 +22,7 @@
 - [x] Native host chat controls and full visual message rendering foundation (runtime host verification pending).
 - [x] Theme profile import/export with format validation and persistence (runtime host verification pending).
 - [x] Theme-token driven chat message visual polish: assistant/user bubble distinction, avatar framing, metadata and native action toolbar styling (runtime host verification pending).
+- [x] Group chat speaker identity: stable per-speaker accent colors across message avatar, name and bubble (runtime host verification pending).
 - [ ] Character-specific appearance overrides.
 - [ ] Settings center, diagnostics, backup and restore.
 - [ ] Real TauriTavern desktop/mobile regression tests.
