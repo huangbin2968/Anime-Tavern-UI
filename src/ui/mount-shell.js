@@ -466,7 +466,7 @@ export function mountShell({
     try {
       const parsed = parseThemeProfile(await file.text());
       const saved = await onImportThemeProfile?.(parsed);
-      if (saved === false) throw new Error("主题配置未能保存，当前设置保持不变。");
+      if (saved !== true) throw new Error("主题配置未能保存，当前设置保持不变。");
       settings = { ...settings, activeTheme: parsed.themeId, ui: { ...settings.ui, themeOverrides: parsed.overrides } };
       themeOverrides = parsed.overrides;
       applyTheme(parsed.themeId, root, themeOverrides);
